@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { compile, dist, nextBeat, orderBeats, stateAt, tidy } from "../src/engine";
 import { LIBRARY } from "../src/library";
+import { courtOf } from "../src/shapes";
 import { buildPdf } from "../src/pdf";
 import { blankPlay, samplePlays } from "../src/samples";
 import { CATEGORIES, LIMITS, type Action, type Pt } from "../src/types";
@@ -54,18 +55,31 @@ describe("library", () => {
           const ids = Object.keys(pos);
           ids.forEach((a, k) => {
             const { x, y } = pos[a];
-            if (x < -1.1 || x > 51.1 || y < -2.4 || y > 45.5) problems.push(`${p.id} step ${i + 1} ${when}: ${a} is off the court`);
+            if (x < -1.1 || x > 51.1 || y < -2.4 || y > courtOf(p).maxY) problems.push(`${p.id} step ${i + 1} ${when}: ${a} is off the court`);
             for (const b of ids.slice(k + 1)) {
               if (near(pos[a], pos[b]) < gap) problems.push(`${p.id} step ${i + 1} ${when}: ${a} and ${b} are ${near(pos[a], pos[b]).toFixed(1)} ft apart`);
             }
           });
         };
-        check("start", s.startPos, 3);
-        check("end", s.endPos, 3);
+        check("start", s.startPos, 3 * courtOf(p).k);
+        check("end", s.endPos, 3 * courtOf(p).k);
         for (let t = 0.1; t < s.dur; t += 0.1) check(`at ${t.toFixed(1)}s`, stateAt(s, t).pos, 1.2);
       });
     }
     expect(problems).toEqual([]);
+  });
+});
+
+describe("full court", () => {
+  const play = (court?: "full") => ({ ...blankPlay(), court, start: { "1": { x: 25, y: 80 } }, phases: [{ note: "", actions: [{ id: "s", type: "shot" as const, from: "1" }] }] });
+  it("shoots at the nearer basket and leaves the ball there", () => {
+    const [step] = compile(play("full"));
+    expect(step.acts[0].path.at(-1)!.y).toBeCloseTo(88.75);
+    expect(stateAt(step, step.dur).ball!.y).toBeCloseTo(87.25);
+    expect(compile(play())[0].acts[0].path.at(-1)!.y).toBeCloseTo(5.25);
+  });
+  it("keeps the court size through edits", () => {
+    expect(tidy(play("full")).play.court).toBe("full");
   });
 });
 

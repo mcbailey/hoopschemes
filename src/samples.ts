@@ -2,13 +2,19 @@ import { newId, type Action, type Phase, type Play, type Pt } from "./types";
 
 const at = (x: number, y: number): Pt => ({ x, y });
 
-export const FORMATIONS: { name: string; start: Record<string, Pt> }[] = [
+export const FORMATIONS: { name: string; start: Record<string, Pt>; /** Who gets the ball. Missing keeps it where it is. */ ball?: string }[] = [
   { name: "5-Out", start: { "1": at(25, 31), "2": at(7, 23), "3": at(43, 23), "4": at(4, 7), "5": at(46, 7) } },
   { name: "4-Out 1-In", start: { "1": at(18, 30), "2": at(33, 30), "3": at(45, 16), "4": at(5, 16), "5": at(33, 9) } },
   { name: "1-4 High", start: { "1": at(25, 32), "2": at(5, 20), "3": at(45, 20), "4": at(18, 19), "5": at(32, 19) } },
   { name: "Horns", start: { "1": at(25, 32), "2": at(4, 7), "3": at(46, 7), "4": at(18, 20), "5": at(32, 20) } },
   { name: "Box", start: { "1": at(25, 32), "2": at(18, 9), "3": at(32, 9), "4": at(18, 19), "5": at(32, 19) } },
   { name: "Inbounds box", start: { "1": at(14, -1.8), "2": at(18.5, 17), "3": at(31.5, 17), "4": at(18.5, 8), "5": at(31.5, 8) } },
+];
+
+/** Offered on a full court, along with the ones above. */
+export const FULL_FORMATIONS: typeof FORMATIONS = [
+  { name: "Press break", start: { "1": at(18, 80), "2": at(34, 80), "3": at(16, 96), "4": at(25, 60), "5": at(25, 36) }, ball: "3" },
+  { name: "Fast break", start: { "1": at(12, 78), "2": at(42, 72), "3": at(6, 68), "4": at(33, 84), "5": at(22, 84) }, ball: "5" },
 ];
 
 export function blankPlay(): Play {

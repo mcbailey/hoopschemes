@@ -2,8 +2,8 @@ import { useEffect, useMemo, useRef, useState, type FormEvent, type PointerEvent
 import { useNavigate } from "react-router-dom";
 import { ActionMark, BallMark, ConeMark, Court, PlayerMark } from "./Court";
 import { alongPath, beatOf, compile, dist, HOOP, isDefender, isMove, nextBeat, orderBeats, pathLength, samplePath, tidy } from "./engine";
-import { heldBall, orderIn, ordinal } from "./shapes";
-import { blankPlay, FORMATIONS } from "./samples";
+import { courtOf, heldBall, orderIn, ordinal } from "./shapes";
+import { blankPlay, FORMATIONS, FULL_FORMATIONS } from "./samples";
 import { createBook, listBooks, readDraft, savePlay, useCoach, writeDraft, type Draft } from "./store";
 import { CATEGORIES, categoryOf, LIMITS, newId, type Action, type ActionType, type Play, type Playbook, type Pt } from "./types";
 import { Confirm, Modal, SignInPanel, StepPicture, useFullScreen, useTitle } from "./ui";
@@ -13,7 +13,6 @@ import { Viewer } from "./Viewer";
 const REACH = 3.6;
 const DRAG_START = 0.8;
 
-const clamp = (p: Pt): Pt => ({ x: Math.min(52, Math.max(-2, p.x)), y: Math.min(46, Math.max(-3.2, p.y)) });
 const round = (p: Pt): Pt => ({ x: Math.round(p.x * 10) / 10, y: Math.round(p.y * 10) / 10 });
 
 type MoveType = "cut" | "dribble" | "screen";
@@ -91,6 +90,9 @@ export function Editor() {
     return () => clearTimeout(timer);
   }, [toast]);
 
+  const { k, maxY } = courtOf(play);
+  const full = play.court === "full";
+  const clamp = (p: Pt): Pt => ({ x: Math.min(52, Math.max(-2, p.x)), y: Math.min(maxY, Math.max(-3.2, p.y)) });
   const steps = useMemo(() => compile(play), [play]);
   const si = Math.min(stepIndex, steps.length - 1);
   const step = steps[si];
@@ -238,8 +240,17 @@ export function Editor() {
     commit({ ...play, cones: cones.filter((c) => c.id !== id) });
     clearPick();
   };
-  const applyFormation = (start: Record<string, Pt>) =>
-    commit({ ...play, start: { ...Object.fromEntries(Object.entries(play.start).filter(([id]) => isDefender(id))), ...start }, ball: play.ball || "1" });
+  const setCourt = (toFull: boolean) => {
+    if (toFull === full) return;
+    if (toFull) return commit({ ...play, court: "full" });
+    const { court: _, ...half } = play;
+    const spots = [...Object.values(play.start), ...cones, ...play.phases.flatMap((ph) => ph.actions.flatMap((a) => [a.end, a.mid]))];
+    const limit = courtOf({}).maxY;
+    if (spots.some((p) => p && p.y > limit)) return setToast("Something is still in the far half. Move or remove it first, then switch to half court.");
+    commit(half);
+  };
+  const applyFormation = ({ start, ball }: (typeof FORMATIONS)[number]) =>
+    commit({ ...play, start: { ...Object.fromEntries(Object.entries(play.start).filter(([id]) => isDefender(id))), ...start }, ball: ball ?? (play.ball || "1") });
 
   // --- Touching the court --------------------------------------------------------------------------------------------
 
@@ -247,7 +258,7 @@ export function Editor() {
     const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(svg.current!.getScreenCTM()!.inverse());
     return { x: p.x, y: p.y };
   };
-  const nearest = (p: Pt, spots: [string, Pt][], reach = REACH) => {
+  const nearest = (p: Pt, spots: [string, Pt][], reach = REACH * k) => {
     let best: { id: string; d: number } | null = null;
     for (const [id, at] of spots) {
       const d = dist(p, at);
@@ -264,7 +275,7 @@ export function Editor() {
     let best: { id: string; d: number } | null = null;
     for (const t of step.acts) {
       const d = Math.min(...t.path.map((q) => dist(p, q)));
-      if (d < 2.4 && (!best || d < best.d)) best = { id: t.action.id, d };
+      if (d < 2.4 * k && (!best || d < best.d)) best = { id: t.action.id, d };
     }
     return best?.id ?? null;
   };
@@ -279,11 +290,11 @@ export function Editor() {
     if (drag || (e.pointerType === "mouse" && e.button !== 0)) return;
     e.currentTarget.setPointerCapture(e.pointerId);
     const p = point(e);
-    if (chosen && bendPoint && dist(p, bendPoint) < 2.2) return setDrag({ kind: "bend", actionId: chosen.action.id, base: play });
+    if (chosen && bendPoint && dist(p, bendPoint) < 2.2 * k) return setDrag({ kind: "bend", actionId: chosen.action.id, base: play });
     if (tool === "move") {
       const start = nearest(p, starts);
       const end = nearest(p, moved);
-      const cone = nearest(p, coneSpots, 2.8);
+      const cone = nearest(p, coneSpots, 2.8 * k);
       const best = [start && { ...start, which: "start" as const }, end && { ...end, which: "end" as const }, cone && { ...cone, which: "cone" as const }]
         .filter((h) => h !== null)
         .sort((a, b) => a.d - b.d)[0];
@@ -311,9 +322,9 @@ export function Editor() {
   };
 
   const eraseAt = (p: Pt) => {
-    const cone = nearest(p, coneSpots, 2.2);
+    const cone = nearest(p, coneSpots, 2.2 * k);
     if (cone) return removeCone(cone.id);
-    const player = nearest(p, starts, 2.3);
+    const player = nearest(p, starts, 2.3 * k);
     if (player) {
       removePlayer(player.id);
       return setToast(`Removed ${player.id.toUpperCase()} from the whole play. Undo brings them back.`);
@@ -394,8 +405,16 @@ export function Editor() {
     leave();
   };
 
+  const courtSize = (
+    <div className="when court-size" role="group" aria-label="Court size">
+      <button type="button" aria-pressed={!full} onClick={() => setCourt(false)}>Half</button>
+      <button type="button" aria-pressed={full} onClick={() => setCourt(true)}>Full</button>
+    </div>
+  );
   const addPanel = (
     <div className="add-panel">
+      <h3>Court</h3>
+      <div className="pl-row">{courtSize}</div>
       <h3>Players <span>tap to add or remove</span></h3>
       <div className="chips">
         {["1", "2", "3", "4", "5"].map((id) => (
@@ -416,7 +435,7 @@ export function Editor() {
       </div>
       <h3>Starting spots</h3>
       <div className="pl-row">
-        {FORMATIONS.map((f) => <button type="button" key={f.name} className="pl-mini" onClick={() => applyFormation(f.start)}>{f.name}</button>)}
+        {(full ? [...FULL_FORMATIONS, ...FORMATIONS] : FORMATIONS).map((f) => <button type="button" key={f.name} className="pl-mini" onClick={() => applyFormation(f)}>{f.name}</button>)}
       </div>
     </div>
   );
@@ -460,6 +479,7 @@ export function Editor() {
 
       <div className={`pl-court-area tool-${tool}`}>
         <Court
+          play={play}
           svgRef={svg}
           onPointerDown={onDown}
           onPointerMove={onMove}
@@ -470,12 +490,12 @@ export function Editor() {
         >
           {cones.map((c) => <ConeMark key={c.id} at={c} ring={c.id === picked} />)}
           {step.acts.map((t) => <ActionMark key={t.action.id} timed={t} selected={t.action.id === selected} order={order(t)} />)}
-          {mates.map(([id, p]) => <circle key={id} cx={p.x} cy={p.y} r={3} className={`pl-target${live?.to === id ? " on" : ""}`} />)}
+          {mates.map(([id, p]) => <circle key={id} cx={p.x} cy={p.y} r={3 * k} className={`pl-target${live?.to === id ? " on" : ""}`} />)}
           {live ? <ActionMark timed={{ action: live, path: livePath, t0: 0, t1: 1 }} selected /> : null}
           {starts.map(([id, p]) => <PlayerMark key={id} id={id} at={p} ring={id === picked || (drag?.kind === "draw" && drag.from === id)} />)}
           {moved.map(([id, p]) => <PlayerMark key={`end-${id}`} id={id} at={p} ghost />)}
-          {step.endBall && step.endPos[step.endBall] ? <BallMark at={heldBall(step.endPos[step.endBall])} /> : null}
-          {bendPoint && !live ? <circle cx={bendPoint.x} cy={bendPoint.y} r={1.1} className="pl-bend" /> : null}
+          {step.endBall && step.endPos[step.endBall] ? <BallMark at={heldBall(step.endPos[step.endBall], k)} /> : null}
+          {bendPoint && !live ? <circle cx={bendPoint.x} cy={bendPoint.y} r={1.1 * k} className="pl-bend" /> : null}
         </Court>
       </div>
 
@@ -510,7 +530,10 @@ export function Editor() {
             <button type="button" className="pl-mini pl-mini-danger" onClick={() => removePlayer(picked)}>Remove</button>
           </>
         ) : (
-          <span className="tip">{picked && isMoveTool(tool) ? `Now tap where ${picked.toUpperCase()} goes.` : hint}</span>
+          <>
+            {empty ? courtSize : null}
+            <span className="tip">{picked && isMoveTool(tool) ? `Now tap where ${picked.toUpperCase()} goes.` : hint}</span>
+          </>
         )}
       </div>
 

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ActionMark, BallMark, ConeMark, Court, PlayerMark } from "./Court";
 import { compile } from "./engine";
-import { heldBall, orderIn } from "./shapes";
+import { courtOf, heldBall, orderIn } from "./shapes";
 import { LOCAL, signIn } from "./store";
 import type { Play } from "./types";
 
@@ -122,11 +122,11 @@ export function StepPicture({ play, index = 0, mirror = false }: { play: Play; i
   const step = steps[Math.min(index, steps.length - 1)];
   const order = orderIn(step.acts);
   return (
-    <Court mirror={mirror} aria-hidden="true">
+    <Court play={play} mirror={mirror} aria-hidden="true">
       {(play.cones ?? []).map((c) => <ConeMark key={c.id} at={c} />)}
       {step.acts.map((t) => <ActionMark key={t.action.id} timed={t} order={order(t)} mirror={mirror} />)}
       {Object.entries(step.startPos).map(([id, p]) => <PlayerMark key={id} id={id} at={p} mirror={mirror} />)}
-      {step.startBall && step.startPos[step.startBall] ? <BallMark at={heldBall(step.startPos[step.startBall])} /> : null}
+      {step.startBall && step.startPos[step.startBall] ? <BallMark at={heldBall(step.startPos[step.startBall], courtOf(play).k)} /> : null}
     </Court>
   );
 }

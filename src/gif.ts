@@ -1,10 +1,9 @@
 import { applyPalette, GIFEncoder, quantize } from "gifenc";
 import { courtHeight, CREAM, DISPLAY, drawCourt, loadFonts, NIGHT, SANS, wrap } from "./draw";
 import { compile, stateAt } from "./engine";
-import { heldBall } from "./shapes";
+import { courtOf, heldBall } from "./shapes";
 import type { Play } from "./types";
 
-const W = 480;
 const HEAD = 46;
 const FOOT = 74;
 /** GIF timing is in hundredths of a second, and many players slow down anything faster than this. */
@@ -18,7 +17,9 @@ type Options = { mirror: boolean; onProgress: (fraction: number) => void; signal
 export async function makeGif(play: Play, { mirror, onProgress, signal }: Options): Promise<Blob> {
   await loadFonts();
   const steps = compile(play);
-  const height = Math.round(HEAD + courtHeight(W) + FOOT);
+  const court = courtOf(play);
+  const W = play.court ? 400 : 480;
+  const height = Math.round(HEAD + courtHeight(court, W) + FOOT);
   const canvas = document.createElement("canvas");
   canvas.width = W;
   canvas.height = height;
@@ -49,11 +50,11 @@ export async function makeGif(play: Play, { mirror, onProgress, signal }: Option
     const step = steps[index];
     const now = stateAt(step, t);
     drawCourt(ctx, 0, HEAD, W, {
-      step, cones: play.cones ?? [], mirror,
-      now: { t, pos: now.pos, ball: now.holder ? heldBall(now.pos[now.holder]) : now.ball },
+      court, step, cones: play.cones ?? [], mirror,
+      now: { t, pos: now.pos, ball: now.holder ? heldBall(now.pos[now.holder], court.k) : now.ball },
     });
 
-    const top = HEAD + courtHeight(W);
+    const top = HEAD + courtHeight(court, W);
     ctx.textAlign = "left";
     ctx.fillStyle = "#ffa64d";
     ctx.font = `700 15px ${SANS}`;

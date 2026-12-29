@@ -1,4 +1,7 @@
-/** Court coordinates are in feet: x 0-50 across, y 0 at the baseline to 47 at half court. The basket is at the top. */
+/**
+ * Court coordinates are in feet: x 0-50 across, y 0 at the top baseline to 47 at half court. The offense attacks the
+ * basket at the top. On a full court y runs on to 94 at the other baseline, so half-court spots mean the same on both.
+ */
 export type Pt = { x: number; y: number };
 
 export type ActionType = "cut" | "dribble" | "screen" | "pass" | "handoff" | "shot";
@@ -34,6 +37,8 @@ export type Play = {
   /** "1"-"5" are offense, "x1"-"x5" defense. */
   start: Record<string, Pt>;
   ball: string;
+  /** Missing means half court. */
+  court?: "full";
   cones?: Cone[];
   phases: Phase[];
 };

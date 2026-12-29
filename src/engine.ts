@@ -1,6 +1,9 @@
 import type { Action, Play, Pt } from "./types";
 
 export const HOOP: Pt = { x: 25, y: 5.25 };
+const FAR_HOOP: Pt = { x: 25, y: 88.75 };
+/** Where a loose ball sits after a shot: just under the basket. */
+const under = (hoop: Pt): Pt => ({ x: hoop.x, y: hoop.y + (hoop === FAR_HOOP ? -1.5 : 1.5) });
 export const isMove = (a: Action) => a.type === "cut" || a.type === "dribble" || a.type === "screen";
 export const beatOf = (a: Action) => a.beat ?? 1;
 export const isDefender = (id: string) => id.startsWith("x");
@@ -41,6 +44,9 @@ export type Timed = { action: Action; path: Pt[]; t0: number; t1: number };
 export type Step = {
   startPos: Record<string, Pt>;
   startBall: string | null;
+  /** Where the ball lies whenever nobody has it. */
+  startLoose: Pt;
+  endLoose: Pt;
   acts: Timed[];
   endPos: Record<string, Pt>;
   endBall: string | null;
@@ -54,9 +60,15 @@ export type Step = {
 export function compile(play: Play): Step[] {
   let pos = { ...play.start };
   let ball: string | null = play.ball;
+  let loose = under(HOOP);
+  // Full-court players are up to speed, and passes are thrown harder.
+  const full = play.court === "full";
+  const run = full ? 15 : 11;
+  const throwing = full ? 36 : 26;
   return play.phases.map((phase) => {
     const startPos = pos;
     const startBall = ball;
+    const startLoose = loose;
     const p = { ...pos };
     const free: Record<string, number> = {};
     let ballReady = 0;
@@ -75,17 +87,18 @@ export function compile(play: Play): Step[] {
         if (!a.end) continue;
         if (a.type === "dribble") t0 = Math.max(t0, ballReady);
         const path = samplePath(from, a.end, a.mid);
-        const t1 = t0 + Math.max(0.7, pathLength(path) / 11);
+        const t1 = t0 + Math.max(0.7, pathLength(path) / run);
         acts.push({ action: a, path, t0, t1 });
         p[a.from] = a.end;
         free[a.from] = t1;
         continue;
       }
       if (ball !== a.from) continue;
-      const target = a.type === "shot" ? HOOP : a.to ? p[a.to] : undefined;
+      const hoop = full && from.y > 47 ? FAR_HOOP : HOOP;
+      const target = a.type === "shot" ? hoop : a.to ? p[a.to] : undefined;
       if (!target) continue;
       const path = samplePath(from, target);
-      const len = Math.max(0.45, pathLength(path) / 26);
+      const len = Math.max(0.45, pathLength(path) / throwing);
       t0 = Math.max(t0, ballReady);
       if (a.to) t0 = Math.max(t0, (free[a.to] ?? 0) - len);
       const t1 = t0 + len;
@@ -94,16 +107,17 @@ export function compile(play: Play): Step[] {
       if (a.to) free[a.to] = t1;
       ballReady = t1;
       ball = a.type === "shot" ? null : a.to!;
+      if (a.type === "shot") loose = under(hoop);
     }
     pos = p;
-    return { startPos, startBall, acts, endPos: p, endBall: ball, dur: Math.max(0.6, ...acts.map((a) => a.t1)) };
+    return { startPos, startBall, startLoose, endLoose: loose, acts, endPos: p, endBall: ball, dur: Math.max(0.6, ...acts.map((a) => a.t1)) };
   });
 }
 
 export function stateAt(step: Step, t: number): { pos: Record<string, Pt>; ball: Pt | null; holder: string | null } {
   const pos = { ...step.startPos };
   let holder = step.startBall;
-  let flight: Pt | null = holder ? null : { x: HOOP.x, y: HOOP.y + 1.5 };
+  let flight: Pt | null = holder ? null : step.startLoose;
   for (const { action, path, t0, t1 } of step.acts) {
     if (t < t0) continue;
     const f = Math.min(1, (t - t0) / (t1 - t0));
@@ -114,7 +128,7 @@ export function stateAt(step: Step, t: number): { pos: Record<string, Pt>; ball:
       holder = null;
     } else {
       holder = action.type === "shot" ? null : action.to!;
-      flight = holder ? null : { x: HOOP.x, y: HOOP.y + 1.5 };
+      flight = holder ? null : step.endLoose;
     }
   }
   return { pos, holder, ball: flight };

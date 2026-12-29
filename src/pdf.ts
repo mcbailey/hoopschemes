@@ -1,16 +1,18 @@
 import { courtHeight, DISPLAY, drawCourt, INK, loadFonts, SANS, wrap } from "./draw";
 import { compile } from "./engine";
+import { courtOf } from "./shapes";
 import type { Play } from "./types";
 
 /** US Letter in points, drawn at 2.5x for clean printing. */
 const PAGE = { w: 612, h: 792, margin: 40, scale: 2.5 };
-const PER_PAGE = 4;
 
-/** Every step as a numbered diagram with its note, four to a page. */
+/** Every step as a numbered diagram with its note: four to a page, or two for a full court. */
 export async function makePdf(play: Play, { mirror, signal }: { mirror: boolean; signal: AbortSignal }): Promise<Blob> {
   await loadFonts();
   const steps = compile(play);
-  const pages = Math.ceil(steps.length / PER_PAGE);
+  const court = courtOf(play);
+  const perPage = play.court ? 2 : 4;
+  const pages = Math.ceil(steps.length / perPage);
   const images: PdfImage[] = [];
   const inner = PAGE.w - PAGE.margin * 2;
   const gap = 22;
@@ -38,12 +40,12 @@ export async function makePdf(play: Play, { mirror, signal }: { mirror: boolean;
     ctx.font = `500 10.5px ${SANS}`;
     wrap(ctx, play.note, inner, 3).forEach((l, i) => ctx.fillText(l, PAGE.margin, 78 + i * 13.5));
 
-    steps.slice(page * PER_PAGE, (page + 1) * PER_PAGE).forEach((step, i) => {
-      const n = page * PER_PAGE + i;
+    steps.slice(page * perPage, (page + 1) * perPage).forEach((step, i) => {
+      const n = page * perPage + i;
       const x = PAGE.margin + (i % 2) * (cell + gap);
       const y = 118 + Math.floor(i / 2) * 322;
-      drawCourt(ctx, x, y, cell, { step, cones: play.cones ?? [], mirror });
-      const textY = y + courtHeight(cell) + 18;
+      drawCourt(ctx, x, y, cell, { court, step, cones: play.cones ?? [], mirror });
+      const textY = y + courtHeight(court, cell) + 18;
       ctx.beginPath();
       ctx.arc(x + 9, textY - 4, 9, 0, Math.PI * 2);
       ctx.fillStyle = INK;

@@ -33,6 +33,7 @@ const make = (
   play: {
     id, name, category, note, ball, phases,
     start: Object.fromEntries(Object.entries(start).map(([k, v]) => [k, pt(v)])),
+    ...(Object.values(start).some(([, y]) => y > 47) ? { court: "full" as const } : {}),
     ...(cones.length ? { cones: cones.map((c, i) => ({ id: `c${i}`, ...pt(c) })) } : {}),
   },
 });
@@ -101,6 +102,14 @@ const OFFENSE = [
       step("1 passes to 4 at the elbow and cuts away.", pass("1", "4"), cut("1", [39, 26], [32, 31])),
       step("5 fakes up, then dives and seals in front of the rim. 4 passes over the top.", cut("5", [28, 9], [32, 13]), pass("4", "5")),
       step("5 goes straight up. 4 follows the shot.", shot("5"), cut("4", [20, 9])),
+    ]),
+  make("Offense", "Beginner", "Full court", "press-break", "Press Break", "Pass, don't dribble. Look up the court, and always keep someone behind the ball.",
+    { "1": [18, 80], "2": [34, 80], "3": [16, 96], "4": [25, 60], "5": [25, 36] }, "3", [
+      step("1 comes back to the ball. 3 passes in.", cut("1", [11, 87]), pass("3", "1")),
+      step("4 flashes to the middle, 2 runs the far sideline, and 3 steps in as the safe pass back.", cut("4", [25, 70]), cut("2", [43, 60], [42, 71]), cut("3", [27, 89]), pass("1", "4")),
+      step("4 turns and passes ahead to 2. 1 fills the other lane and 5 slides over.", cut("2", [42, 38]), cut("1", [8, 48]), cut("5", [11, 22]), pass("4", "2")),
+      step("2 attacks. When the last defender comes over, 5 cuts to the rim.", drib("2", [35, 19]), ...then(cut("5", [21, 9]), pass("2", "5"))),
+      step("5 scores. 4 trails the play and 3 stays back.", shot("5"), cut("4", [31, 35]), cut("3", [20, 62])),
     ]),
 ];
 

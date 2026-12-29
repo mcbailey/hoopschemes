@@ -1,5 +1,5 @@
 import { isDefender, type Step } from "./engine";
-import { actionShape, COURT_LINES, DASH, heldBall, LANE_ARC, orderIn, ordinal, tagSpot, VIEW } from "./shapes";
+import { actionShape, ballDash, END_LINES, heldBall, LANE_ARC, LANE_DASH, orderIn, ordinal, tagSpot, type CourtSpec } from "./shapes";
 import type { Cone, Pt } from "./types";
 
 /** Draws the court on a canvas for GIF and PDF export. Matches Court.tsx and the court colors in styles.css. */
@@ -11,7 +11,7 @@ const RED = "#a81c1c";
 export const SANS = '"Archivo Variable", Helvetica, Arial, sans-serif';
 export const DISPLAY = 'Anton, Impact, sans-serif';
 
-export const courtHeight = (width: number) => (width * VIEW.h) / VIEW.w;
+export const courtHeight = ({ view }: CourtSpec, width: number) => (width * view.h) / view.w;
 
 /** Canvas text silently falls back if a web font hasn't loaded, so wait for both. */
 export async function loadFonts(): Promise<void> {
@@ -19,6 +19,7 @@ export async function loadFonts(): Promise<void> {
 }
 
 type Scene = {
+  court: CourtSpec;
   step: Step;
   cones: Cone[];
   mirror?: boolean;
@@ -26,15 +27,16 @@ type Scene = {
   now?: { t: number; pos: Record<string, Pt>; ball: Pt | null };
 };
 
-export function drawCourt(ctx: CanvasRenderingContext2D, x: number, y: number, width: number, { step, cones, mirror, now }: Scene): void {
-  const scale = width / VIEW.w;
+export function drawCourt(ctx: CanvasRenderingContext2D, x: number, y: number, width: number, { court, step, cones, mirror, now }: Scene): void {
+  const { view, k } = court;
+  const scale = width / view.w;
   ctx.save();
   ctx.translate(x, y);
   ctx.beginPath();
-  ctx.rect(0, 0, width, courtHeight(width));
+  ctx.rect(0, 0, width, courtHeight(court, width));
   ctx.clip();
   ctx.scale(scale, scale);
-  ctx.translate(-VIEW.x, -VIEW.y);
+  ctx.translate(-view.x, -view.y);
   ctx.lineCap = "round";
   ctx.lineJoin = "round";
   ctx.textAlign = "center";
@@ -44,25 +46,37 @@ export function drawCourt(ctx: CanvasRenderingContext2D, x: number, y: number, w
     ctx.fillStyle = color;
     ctx.fillRect(...r);
   };
-  box("#d9b27a", VIEW.x, VIEW.y, VIEW.w, VIEW.h);
-  box("#f4deb6", 0, 0, 50, 47.5);
-  box("#eeb483", 19, 0, 12, 19);
+  box("#d9b27a", view.x, view.y, view.w, view.h);
+  box("#f4deb6", 0, 0, 50, court.floor);
+  const end = () => {
+    box("#eeb483", 19, 0, 12, 19);
+    ctx.lineWidth = 0.45;
+    ctx.strokeStyle = CHALK;
+    for (const l of END_LINES) ctx.stroke(new Path2D(l));
+    ctx.setLineDash(LANE_DASH);
+    ctx.stroke(new Path2D(LANE_ARC));
+    ctx.setLineDash([]);
+    ctx.lineWidth = 0.5;
+    ctx.strokeStyle = "#c2330a";
+    ctx.stroke(new Path2D("M22 4H28M25.95 5.25A.95 .95 0 1 1 24.05 5.25A.95 .95 0 1 1 25.95 5.25"));
+  };
+  end();
+  if (court.floor === 94) {
+    ctx.save();
+    ctx.transform(1, 0, 0, -1, 0, 94);
+    end();
+    ctx.restore();
+  }
   ctx.lineWidth = 0.45;
   ctx.strokeStyle = CHALK;
-  for (const l of COURT_LINES) ctx.stroke(new Path2D(l));
-  ctx.setLineDash(DASH.lane);
-  ctx.stroke(new Path2D(LANE_ARC));
-  ctx.setLineDash([]);
-  ctx.lineWidth = 0.5;
-  ctx.strokeStyle = "#c2330a";
-  ctx.stroke(new Path2D("M22 4H28M25.95 5.25A.95 .95 0 1 1 24.05 5.25A.95 .95 0 1 1 25.95 5.25"));
+  for (const l of court.outline) ctx.stroke(new Path2D(l));
 
   if (mirror) ctx.transform(-1, 0, 0, 1, 50, 0);
   /** Runs `draw` centered on a point, unflipped so text stays readable. */
   const at = (p: Pt, draw: () => void) => {
     ctx.save();
     ctx.translate(p.x, p.y);
-    if (mirror) ctx.scale(-1, 1);
+    ctx.scale(mirror ? -k : k, k);
     draw();
     ctx.restore();
   };
@@ -99,18 +113,18 @@ export function drawCourt(ctx: CanvasRenderingContext2D, x: number, y: number, w
 
   const order = orderIn(step.acts);
   for (const timed of step.acts) {
-    const { line, dashed, marks } = actionShape(timed);
+    const { line, dashed, marks } = actionShape(timed, k);
     ctx.globalAlpha = now && now.t >= timed.t1 ? 0.2 : 1;
     ctx.strokeStyle = INK;
-    ctx.lineWidth = 0.48;
-    if (dashed) ctx.setLineDash(DASH.ball);
+    ctx.lineWidth = 0.48 * k;
+    if (dashed) ctx.setLineDash(ballDash(k));
     trace(line);
     ctx.setLineDash([]);
     marks.forEach(trace);
     ctx.globalAlpha = 1;
     const n = now ? undefined : order(timed);
     if (n) {
-      at(tagSpot(timed), () => {
+      at(tagSpot(timed, k), () => {
         ctx.beginPath();
         ctx.roundRect(-1.75, -1.1, 3.5, 2.2, 0.6);
         ctx.fillStyle = CHALK;
@@ -131,7 +145,7 @@ export function drawCourt(ctx: CanvasRenderingContext2D, x: number, y: number, w
     });
   }
   const holder = step.startBall && pos[step.startBall];
-  const ball = now ? now.ball : holder ? heldBall(holder) : null;
+  const ball = now ? now.ball : holder ? heldBall(holder, k) : null;
   if (ball) at(ball, () => disc(0.95, "#f97316", "#5a1f06", 0.28));
   ctx.restore();
 }

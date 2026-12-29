@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { ActionMark, BallMark, ConeMark, Court, PlayerMark } from "./Court";
 import { compile, stateAt } from "./engine";
 import { ExportModal } from "./ExportModal";
-import { heldBall } from "./shapes";
+import { courtOf, heldBall } from "./shapes";
 import { useViewMode, type ViewMode } from "./store";
 import type { Play } from "./types";
 import { StepPicture, useFullScreen } from "./ui";
@@ -164,7 +164,7 @@ function Animation({ play, mirror, setMirror, startAt, onPrev, onNext, onCopy, c
 
   const step = steps[at.step];
   const state = stateAt(step, at.t);
-  const ball = state.holder ? heldBall(state.pos[state.holder]) : state.ball;
+  const ball = state.holder ? heldBall(state.pos[state.holder], courtOf(play).k) : state.ball;
   const note = play.phases[at.step].note;
 
   return (
@@ -183,7 +183,7 @@ function Animation({ play, mirror, setMirror, startAt, onPrev, onNext, onCopy, c
           else if (Math.hypot(dx, dy) < 10) toggle();
         }}
       >
-        <Court mirror={mirror} role="img" aria-label={`Step ${at.step + 1}. ${note}`}>
+        <Court play={play} mirror={mirror} role="img" aria-label={`Step ${at.step + 1}. ${note}`}>
           {(play.cones ?? []).map((c) => <ConeMark key={c.id} at={c} />)}
           {step.acts.map((t) => <ActionMark key={t.action.id} timed={t} faded={at.t >= t.t1} />)}
           {Object.entries(state.pos).map(([id, p]) => <PlayerMark key={id} id={id} at={p} mirror={mirror} />)}
