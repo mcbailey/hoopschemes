@@ -52,8 +52,8 @@ export function Hero({ children }: { children: ReactNode }) {
           <path d="M0 350H1200" strokeWidth="6" />
         </g>
         <g fill="none" stroke="#f7ead2" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" opacity="0.75">
-          <path d="M560 488q30-26 60-4t60-6 60-4 56-10" />
-          <path d="M782 452l18 12-15 15" />
+          <path d="M560 488q30-26 60-4t60-6 60-4C758 488 776 471 800 464" />
+          <path d="M782.3 457L800 464L788.9 479.4" />
           <path d="M520 474l26 26M546 474l-26 26" />
           <circle cx="840" cy="462" r="15" />
         </g>
