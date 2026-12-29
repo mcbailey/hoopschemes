@@ -44,6 +44,10 @@ const sample = (id: string, level: Level, focus: string): LibraryPlay => ({ play
 const FIVE_OUT: Record<string, XY> = { "1": [25, 31], "2": [7, 23], "3": [43, 23], "4": [4, 7], "5": [46, 7] };
 const ZONE_23: Record<string, XY> = { x1: [19, 22], x2: [31, 22], x3: [11, 11], x5: [25, 11], x4: [39, 11] };
 
+/** Inbounding under pressure, and the 1-2-1-1 press facing it. */
+const PRESS: Record<string, XY> = { "3": [16, 96], "1": [14, 80], "2": [36, 80], "4": [25, 62], "5": [25, 34] };
+const DIAMOND: Record<string, XY> = { x1: [16, 90.5], x2: [10, 74], x3: [38, 74], x4: [25, 54], x5: [25, 24] };
+
 const OFFENSE = [
   sample("give-and-go", "Beginner", "Pass and cut"),
   make("Offense", "Beginner", "Motion", "pass-cut-fill", "Pass, Cut and Fill", "Three rules: pass, cut to the rim, fill the empty spot. Repeat until someone is open.", FIVE_OUT, "1", [
@@ -110,6 +114,28 @@ const OFFENSE = [
       step("4 turns and passes ahead to 2. 1 fills the other lane and 5 slides over.", cut("2", [42, 38]), cut("1", [8, 48]), cut("5", [11, 22]), pass("4", "2")),
       step("2 attacks. When the last defender comes over, 5 cuts to the rim.", drib("2", [35, 19]), ...then(cut("5", [21, 9]), pass("2", "5"))),
       step("5 scores. 4 trails the play and 3 stays back.", shot("5"), cut("4", [31, 35]), cut("3", [20, 62])),
+    ]),
+  make("Offense", "Intermediate", "Full court", "press-break-zone", "Press Break vs. a Trap", "They want you to dribble into a trap. Pass out of it early and attack before they recover.",
+    { ...PRESS, ...DIAMOND }, "3", [
+      step("1 catches in the corner. Two defenders come to trap.", cut("1", [8, 88]), pass("3", "1"), cut("x1", [12.5, 85]), cut("x2", [7, 82.5])),
+      step("Don't dribble. 3 steps in and gets it right back.", cut("3", [24, 90]), pass("1", "3"), cut("x1", [20, 86]), cut("x3", [32, 84]), cut("2", [43, 68]), cut("x4", [37, 60]), cut("x2", [13, 78])),
+      step("4 flashes to the middle, where the press is weakest.", cut("4", [25, 70]), pass("3", "4"), cut("x3", [31, 77])),
+      step("4 turns and looks up the sideline to 2. 1 and 5 fill the other side.", cut("2", [42, 44]), cut("1", [8, 48]), cut("5", [11, 22]), pass("4", "2"), cut("x5", [30, 22])),
+      step("Two against one. 2 draws the last defender and passes to 5.", drib("2", [37, 19]), cut("x5", [33, 21]), ...then(cut("5", [20, 9]), pass("2", "5"))),
+      step("5 scores. 4 trails for the rebound.", shot("5"), cut("4", [25, 34])),
+    ]),
+  make("Offense", "Beginner", "Full court", "fast-break", "Fast Break", "Rebound, outlet, run wide. The ball goes to the middle and the wings go to the rim.",
+    { "1": [12, 78], "2": [42, 72], "3": [6, 68], "4": [33, 84], "5": [22, 84] }, "5", [
+      step("5 rebounds and passes out to 1. 2 and 3 are already running wide.", cut("1", [9, 73]), pass("5", "1"), cut("3", [5, 38]), cut("2", [45, 40])),
+      step("1 brings it to the middle. 4 and 5 follow.", drib("1", [24, 42]), cut("3", [6, 20]), cut("2", [44, 20]), cut("4", [31, 60]), cut("5", [20, 72])),
+      step("1 stops near the foul line. 2 cuts to the rim for the pass.", drib("1", [27, 24]), ...then(cut("2", [31, 9]), pass("1", "2"), cut("4", [19, 30]))),
+      step("2 finishes. 3 rebounds, and 5 stays back on defense.", shot("2"), cut("3", [18, 9]), cut("5", [25, 48])),
+    ]),
+  make("Offense", "Intermediate", "Full court", "last-shot", "Full-Court Last Shot", "Four seconds left and the whole court to go. One long pass, one short one, shoot.",
+    { "1": [18, 74], "2": [8, 34], "3": [16, 96], "4": [25, 52], "5": [42, 32] }, "3", [
+      step("1 comes to the ball as a decoy. 4 sprints to the far foul line and 3 throws it long.", cut("1", [10, 85]), cut("4", [25, 22]), pass("3", "4")),
+      step("4 catches and doesn't dribble. 2 runs right by for the short pass.", cut("2", [16, 17]), pass("4", "2"), cut("5", [35, 10])),
+      step("2 shoots. 4 and 5 go for a tip-in.", shot("2"), cut("4", [25, 11]), cut("5", [31, 7])),
     ]),
 ];
 
@@ -268,6 +294,20 @@ const DEFENSE = [
       step("Get low and make contact. Keep them behind you.", cut("2", [14, 14]), cut("x2", [17, 12]), cut("3", [36.5, 14.5]), cut("x3", [34, 12.5]), cut("5", [32, 8.5]), cut("x5", [29, 7.5]), cut("1", [25, 21]), cut("x1", [25, 17.5])),
       step("Now go to the ball with two hands.", cut("x5", [27.5, 7]), cut("x2", [20, 9])),
     ]),
+  make("Defense", "Intermediate", "Full court", "press-1-2-1-1", "1-2-1-1 Press", "Trap the first pass in the corner. Gamble in the backcourt, never near your own basket.",
+    { ...PRESS, ...DIAMOND }, "3", [
+      step("Let the pass go to the corner, then x1 and x2 trap. x3 takes the middle and x4 the sideline.", cut("1", [8, 88]), pass("3", "1"), cut("x1", [12.5, 85]), cut("x2", [7, 82.5]), cut("x3", [24, 78]), cut("x4", [10, 62]), cut("x5", [25, 41], [19, 33])),
+      step("The ball goes back to 3. x1 chases and everyone slides over.", cut("3", [24, 91]), pass("1", "3"), cut("x1", [20, 87]), cut("x3", [30, 84]), cut("x2", [15, 77]), cut("x4", [25, 67]), cut("x5", [25, 45])),
+      step("Over to 2: x3 and x1 trap this side, with the same jobs behind them.", cut("2", [42, 84]), pass("3", "2"), cut("x3", [38, 80.5]), cut("x1", [37, 88.5]), cut("x4", [41, 64]), cut("x2", [25, 76])),
+      step("If they beat the trap, stop pressing. Everyone sprints back to the lane.", cut("4", [31, 58]), pass("2", "4"), cut("x5", [25, 9], [31, 28]), cut("x4", [30, 46]), cut("x2", [18, 15]), cut("x1", [31, 28]), cut("x3", [36, 14], [42, 48])),
+    ]),
+  make("Defense", "Beginner", "Full court", "press-2-2-1", "2-2-1 Press", "A safer press. It slows them down and steers the ball to the sideline.",
+    { "3": [16, 96], "1": [14, 85], "2": [36, 86], "4": [25, 64], "5": [25, 36], x1: [16, 76], x2: [34, 76], x3: [14, 56], x4: [36, 56], x5: [25, 24] }, "3", [
+      step("Let them pass it in. x1 stays in front and x2 guards the middle.", cut("1", [11, 89]), pass("3", "1"), cut("x1", [13, 81]), cut("x2", [27, 78])),
+      step("x1 steers 1 up the sideline. No reaching.", drib("1", [6, 66]), cut("x1", [9.5, 61]), cut("x2", [19, 67]), cut("x3", [12, 46]), cut("x4", [26, 53]), cut("3", [18, 90])),
+      step("Just past half court, x3 steps up and x1 closes in. Trap!", drib("1", [5, 43]), cut("x3", [8, 38]), cut("x1", [9.5, 48]), cut("x2", [18, 51]), cut("x4", [20, 40]), cut("x5", [13, 23])),
+      step("They pass out of it, so drop into your 2-3 zone.", pass("1", "4"), cut("x3", [12, 12]), cut("x1", [18, 25]), cut("x5", [25, 10]), cut("x4", [38, 12], [30, 24]), cut("x2", [32, 27], [31, 42])),
+    ]),
 ];
 
 const DRILLS = [
@@ -354,6 +394,21 @@ const DRILLS = [
       step("1 steps to the open elbow and gets it back.", cut("1", [30, 18]), pass("3", "1")),
       step("1 shoots. 2 rebounds.", shot("1"), cut("2", [18, 8])),
     ]),
+  make("Drill", "Intermediate", "Full court", "full-weave", "Full-Court Weave", "Pass and go behind, baseline to baseline. The ball never touches the floor.",
+    { "1": [25, 92], "2": [9, 92], "3": [41, 92] }, "1", [
+      step("1 passes to 3 and runs behind.", cut("3", [31, 76]), pass("1", "3"), cut("1", [42, 64], [40, 82])),
+      step("3 passes to 2 and runs behind.", cut("2", [20, 58], [9, 74]), pass("3", "2"), cut("3", [8, 46], [15, 67])),
+      step("2 passes to 1 and runs behind.", cut("1", [30, 38], [42, 50]), pass("2", "1"), cut("2", [42, 26], [36, 48])),
+      step("1 finds 3 cutting in for the layup.", cut("3", [21, 9], [9, 22]), pass("1", "3")),
+      step("3 finishes and 2 rebounds. Turn around and weave back.", shot("3"), cut("2", [31, 9]), cut("1", [25, 26])),
+    ]),
+  make("Drill", "Beginner", "Full court", "full-zig-zag", "Full-Court Zig-Zag", "Up one side and back the other. Stay low, turn the dribbler, and don't reach.",
+    { "1": [6, 90], x1: [9, 85] }, "1", [
+      step("1 dribbles to the first cone at half speed. x1 slides in front.", drib("1", [20, 76]), cut("x1", [21, 71])),
+      step("Change hands. x1 drops the back foot and slides the other way.", drib("1", [6, 62]), cut("x1", [7.5, 57], [15, 65])),
+      step("Same again. Beat the dribbler to the spot.", drib("1", [20, 48]), cut("x1", [21, 43], [13, 51])),
+      step("One more turn, then switch jobs and come back on the other side.", drib("1", [6, 34]), cut("x1", [7.5, 29], [15, 37])),
+    ], [[24.5, 77], [2, 63], [24.5, 49], [2, 35]]),
 ];
 
 export const LIBRARY: LibraryPlay[] = [...OFFENSE, ...ZONE, ...BLOB, ...SLOB, ...DEFENSE, ...DRILLS];
