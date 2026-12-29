@@ -36,7 +36,8 @@ live on Firebase Hosting. Deploys are skipped until the setup below is done.
 1. In the [Firebase console](https://console.firebase.google.com), create a project and stay on the free Spark plan.
 2. **Authentication → Sign-in method**: enable Google.
 3. **Firestore Database**: create a database in production mode (Standard edition, `(default)`).
-4. **Project settings → Your apps**: add a web app and fill in these lines from its settings:
+4. **Hosting**: click **Get started** and go through to the end, or the first deploy fails. Then, in **Project settings →
+   Your apps**, add a web app and fill in these lines from its settings:
 
    ```
    VITE_BACKEND=firebase
