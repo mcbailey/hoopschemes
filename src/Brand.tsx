@@ -21,10 +21,14 @@ export function TopBar() {
   );
 }
 
+/** Public on purpose: where coaches send feedback. */
+const FEEDBACK = `mailto:hoopschemessupport@gmail.com?subject=${encodeURIComponent("HoopSchemes feedback")}`;
+
 export function Footer() {
   return (
     <footer className="footer">
-      Use position numbers, not kids' names. Anyone with a playbook's link can view it. <Link to="/privacy">Privacy</Link>
+      <p>Use position numbers, not kids' names. Anyone with a playbook's link can view it.</p>
+      <p className="footer-links"><a href={FEEDBACK}>Send feedback</a><Link to="/privacy">Privacy</Link></p>
     </footer>
   );
 }

@@ -309,6 +309,8 @@ button:disabled { opacity: 0.35; cursor: default; }
 .export-bar { width: 100%; height: 14px; margin: 0.4rem 0 0.7rem; accent-color: var(--ember); }
 .export-preview { display: block; width: 100%; max-height: 52dvh; object-fit: contain; margin-bottom: 0.6rem; border-radius: 8px; background: var(--night); }
 .footer a { color: var(--glow); }
+.footer-links { display: flex; justify-content: center; gap: 0.6rem; }
+.footer-links a { padding: 0.6rem 0.7rem; font-weight: 700; }
 .prose p { margin-top: 0.8rem; max-width: 65ch; }
 
 /* Library */
