@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { getBook, toggleSavedBook, useSavedBooks, writeDraft } from "./store";
-import { CATEGORIES, newId, type Playbook } from "./types";
+import { groupPlays, newId, type Playbook } from "./types";
 import { StepPicture, useTitle } from "./ui";
 import { Viewer } from "./Viewer";
 
@@ -37,7 +37,7 @@ export function PlaybookPage() {
   }
 
   // The order plays appear on the page, so Next and Previous follow it.
-  const groups = CATEGORIES.map((c) => ({ c, plays: book.plays.filter((p) => p.category === c) })).filter((g) => g.plays.length);
+  const groups = groupPlays(book.plays);
   const ordered = groups.flatMap((g) => g.plays);
   const index = ordered.findIndex((p) => p.id === playId);
   const play = ordered[index];

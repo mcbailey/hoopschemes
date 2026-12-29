@@ -5,7 +5,7 @@ import { alongPath, beatOf, compile, dist, HOOP, isDefender, isMove, nextBeat, o
 import { heldBall, orderIn, ordinal } from "./shapes";
 import { blankPlay, FORMATIONS } from "./samples";
 import { createBook, listBooks, readDraft, savePlay, useCoach, writeDraft, type Draft } from "./store";
-import { CATEGORIES, LIMITS, newId, type Action, type ActionType, type Play, type Playbook, type Pt } from "./types";
+import { CATEGORIES, categoryOf, LIMITS, newId, type Action, type ActionType, type Play, type Playbook, type Pt } from "./types";
 import { Confirm, Modal, SignInPanel, StepPicture, useFullScreen, useTitle } from "./ui";
 import { Viewer } from "./Viewer";
 
@@ -567,7 +567,7 @@ function SaveModal({ play, bookId, onClose, onSaved }: { play: Play; bookId: str
   const [target, setTarget] = useState("");
   const [newName, setNewName] = useState("");
   const [name, setName] = useState(play.name);
-  const [category, setCategory] = useState(play.category);
+  const [category, setCategory] = useState(categoryOf(play));
   const [note, setNote] = useState(play.note);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);

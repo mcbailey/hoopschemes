@@ -46,7 +46,15 @@ export type Playbook = {
   updatedAt: string;
 };
 
-export const CATEGORIES = ["Offense", "Zone offense", "Inbounds", "Defense", "Drill", "Other"];
+export const CATEGORIES = ["Offense", "Zone offense", "Baseline inbounds", "Sideline inbounds", "Defense", "Drill", "Other"];
+
+/** A play's type, allowing for plays saved before inbounds was split in two. */
+export const categoryOf = ({ category }: Play): string =>
+  category === "Inbounds" ? "Baseline inbounds" : CATEGORIES.includes(category) ? category : "Other";
+
+/** Plays by type, in the order pages show them. */
+export const groupPlays = (plays: Play[]) =>
+  CATEGORIES.map((c) => ({ c, plays: plays.filter((p) => categoryOf(p) === c) })).filter((g) => g.plays.length);
 export const LIMITS = { books: 3, plays: 30, phases: 10, cones: 12, name: 60, note: 280 };
 
 export function newId(): string {

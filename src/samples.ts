@@ -66,7 +66,7 @@ export function samplePlays(): Play[] {
       ],
     },
     {
-      id: "box-blue", name: "Blue (Box Inbounds)", category: "Inbounds",
+      id: "box-blue", name: "Blue (Box Inbounds)", category: "Baseline inbounds",
       note: "Under our own basket. Everyone moves when 1 slaps the ball.",
       start: { ...FORMATIONS[5].start }, ball: "1",
       phases: [
@@ -77,7 +77,7 @@ export function samplePlays(): Play[] {
       ],
     },
     {
-      id: "stack", name: "Red (Stack Inbounds)", category: "Inbounds",
+      id: "stack", name: "Red (Stack Inbounds)", category: "Baseline inbounds",
       note: "Safe way to get the ball in when they're pressuring.",
       start: { "1": at(14, -1.8), "2": at(20, 8), "3": at(20, 12), "4": at(20, 16), "5": at(20, 20) }, ball: "1",
       phases: [
@@ -95,7 +95,7 @@ export function samplePlays(): Play[] {
         step("1 dribbles outside the first cone.", move("dribble", "1", at(15.5, 28), at(8.5, 31))),
         step("Cross over and go around the second.", move("dribble", "1", at(16, 19), at(22.5, 24))),
         step("Around the last cone and finish. 2 runs in to rebound.", move("dribble", "1", at(21, 9), at(12, 13)), shot("1"), move("cut", "2", at(30, 9), at(38, 20))),
-        step("1 jogs to the other line. 2 takes the ball back to the first line.", move("cut", "1", at(44, 38), at(45, 14))),
+        step("1 jogs to the other line. 2 takes the ball back to the first line.", move("cut", "1", at(44, 38), at(29, 25))),
       ],
     },
   ];

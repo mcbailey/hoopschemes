@@ -11,6 +11,8 @@ import "./styles.css";
 
 const Editor = lazy(() => import("./Editor").then((m) => ({ default: m.Editor })));
 
+const LibraryPage = lazy(() => import("./LibraryPage").then((m) => ({ default: m.LibraryPage })));
+
 function Privacy() {
   useTitle("Privacy");
   return (
@@ -44,6 +46,7 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
             <Route path="/draw" element={<Editor />} />
             <Route path="/book" element={<BookPage />} />
             <Route path="/playbook" element={<PlaybookPage />} />
+            <Route path="/library" element={<LibraryPage />} />
             <Route path="/privacy" element={<Privacy />} />
             <Route path="*" element={<NotFound />} />
           </Routes>

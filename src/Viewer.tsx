@@ -16,12 +16,14 @@ type Props = {
   onPrev?: () => void;
   onNext?: () => void;
   onCopy?: () => void;
+  /** Replaces "Copy & edit". */
+  copyLabel?: string;
   /** The editor's Watch button always animates and leaves the remembered view alone. */
   preview?: boolean;
 };
 
 /** Full-screen play, animated or as a page of step diagrams. Give it key={play.id} so each play starts fresh. */
-export function Viewer({ play, onClose, position, onPrev, onNext, onCopy, preview }: Props) {
+export function Viewer({ play, onClose, position, onPrev, onNext, onCopy, copyLabel, preview }: Props) {
   useFullScreen();
   const remembered = useViewMode();
   const local = useState<ViewMode>("animate");
@@ -66,32 +68,32 @@ export function Viewer({ play, onClose, position, onPrev, onNext, onCopy, previe
           <div className="pl-row pl-sheets-row">
             <button type="button" className={`pl-mini${mirror ? " on" : ""}`} aria-pressed={mirror} onClick={() => setMirror(!mirror)}>Flip sides</button>
             <button type="button" className="pl-mini" onClick={() => setExporting(true)}>Export</button>
-            {onCopy ? <button type="button" className="pl-mini" onClick={onCopy}>Copy &amp; edit</button> : null}
+            {onCopy ? <button type="button" className="pl-mini" onClick={onCopy}>{copyLabel ?? "Copy & edit"}</button> : null}
           </div>
           <Between onPrev={onPrev} onNext={onNext} />
         </div>
       ) : (
-        <Animation play={play} mirror={mirror} setMirror={setMirror} startAt={startAt} onPrev={onPrev} onNext={onNext} onCopy={onCopy} onExport={() => setExporting(true)} />
+        <Animation play={play} mirror={mirror} setMirror={setMirror} startAt={startAt} onPrev={onPrev} onNext={onNext} onCopy={onCopy} copyLabel={copyLabel} onExport={() => setExporting(true)} />
       )}
       {exporting ? <ExportModal play={play} mirror={mirror} onClose={() => setExporting(false)} /> : null}
     </div>
   );
 }
 
-function Between({ onPrev, onNext, onCopy, onExport }: Pick<Props, "onPrev" | "onNext" | "onCopy"> & { onExport?: () => void }) {
+function Between({ onPrev, onNext, onCopy, copyLabel, onExport }: Pick<Props, "onPrev" | "onNext" | "onCopy" | "copyLabel"> & { onExport?: () => void }) {
   if (!onPrev && !onNext && !onCopy && !onExport) return null;
   const paged = onPrev || onNext;
   return (
     <div className="pl-between">
       {paged ? <button type="button" onClick={onPrev} disabled={!onPrev}>← Previous</button> : null}
-      {onCopy ? <button type="button" onClick={onCopy}>Copy &amp; edit</button> : null}
+      {onCopy ? <button type="button" onClick={onCopy}>{copyLabel ?? "Copy & edit"}</button> : null}
       {onExport ? <button type="button" onClick={onExport}>Export</button> : null}
       {paged ? <button type="button" onClick={onNext} disabled={!onNext}>Next play →</button> : null}
     </div>
   );
 }
 
-function Animation({ play, mirror, setMirror, startAt, onPrev, onNext, onCopy, onExport }: Pick<Props, "play" | "onPrev" | "onNext" | "onCopy"> & {
+function Animation({ play, mirror, setMirror, startAt, onPrev, onNext, onCopy, copyLabel, onExport }: Pick<Props, "play" | "onPrev" | "onNext" | "onCopy" | "copyLabel"> & {
   mirror: boolean; setMirror: (m: boolean) => void; startAt: number | null; onExport: () => void;
 }) {
   const steps = useMemo(() => compile(play), [play]);
@@ -214,7 +216,7 @@ function Animation({ play, mirror, setMirror, startAt, onPrev, onNext, onCopy, o
           <button type="button" className="pl-skip" aria-label="Next step" disabled={at.step === steps.length - 1} onClick={() => showStep(at.step + 1)}>›</button>
           <button type="button" className={`pl-side${mirror ? " on" : ""}`} aria-pressed={mirror} onClick={() => setMirror(!mirror)}>Flip</button>
         </div>
-        <Between onPrev={onPrev} onNext={onNext} onCopy={onCopy} onExport={onExport} />
+        <Between onPrev={onPrev} onNext={onNext} onCopy={onCopy} copyLabel={copyLabel} onExport={onExport} />
       </div>
     </>
   );

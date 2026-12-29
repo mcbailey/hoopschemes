@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { blankPlay } from "./samples";
 import { createBook, deleteAccount, deleteBook, getBook, listBooks, LOCAL, moveBook, readDraft, signOut, updateBook, useCoach, useDraft, useSavedBooks, writeDraft, type Draft } from "./store";
-import { CATEGORIES, LIMITS, newId, type Play, type Playbook } from "./types";
+import { categoryOf, groupPlays, LIMITS, newId, type Play, type Playbook } from "./types";
 import { Hero } from "./Brand";
 import { Confirm, Modal, StepPicture, playbookUrl, ShareModal, SignInPanel, useTitle } from "./ui";
 
@@ -54,7 +54,7 @@ export function PlaysHome() {
     <div className="stack">
       <Hero>
         <button type="button" className="pl-btn pl-big" onClick={() => start({ play: blankPlay(), bookId: null })}>Draw a play</button>
-        <Link className="pl-btn pl-quiet pl-big" to="/playbook?id=sample">See a sample</Link>
+        <Link className="pl-btn pl-quiet pl-big" to="/library">Browse plays &amp; drills</Link>
       </Hero>
 
       {draft?.dirty ? (
@@ -81,11 +81,11 @@ export function PlaysHome() {
         {error ? <p className="error">{error}</p> : null}
         {coach === undefined ? <p className="meta">Loading…</p> : !coach ? (
           <>
-            <p className="meta">Coaches: sign in to see your playbooks on any device.</p>
+            <p className="meta">Coaches: sign in to see your playbooks on any device. Or <Link to="/playbook?id=sample">see what players get</Link>.</p>
             <div className="pl-row"><button type="button" className="pl-btn pl-quiet" onClick={() => setSigningIn(true)}>Coach sign in</button></div>
           </>
         ) : !books ? <p className="meta">Loading…</p> : !books.length ? (
-          <p className="meta">None yet. Draw a play, or make an empty playbook first.</p>
+          <p className="meta">None yet. Draw a play, or pick some from the <Link to="/library">library</Link>.</p>
         ) : (
           <ul className="pl-list">
             {books.map((b) => (
@@ -196,7 +196,7 @@ export function BookPage() {
     update((b) => {
       // Swap with the neighbor of the same type, which is how plays are grouped on the page.
       const plays = [...b.plays];
-      const same = plays.map((p, i) => ({ p, i })).filter(({ p }) => p.category === play.category);
+      const same = plays.map((p, i) => ({ p, i })).filter(({ p }) => categoryOf(p) === categoryOf(play));
       const k = same.findIndex(({ p }) => p.id === play.id);
       const other = same[k + by];
       if (k < 0 || !other) return b;
@@ -214,12 +214,13 @@ export function BookPage() {
         <div className="pl-row">
           <button type="button" className="pl-btn" onClick={() => setDialog({ kind: "share" })}>Share with team</button>
           <button type="button" className="pl-btn pl-quiet" disabled={full} onClick={newPlay}>+ Draw a play</button>
+          <Link className="pl-btn pl-quiet" to={`/library?book=${encodeURIComponent(id)}`}>+ From library</Link>
           <Link className="pl-btn pl-quiet" to={`/playbook?id=${encodeURIComponent(id)}`}>View as parent</Link>
         </div>
         <p className="meta compact">{book.plays.length} of {LIMITS.plays} plays</p>
       </section>
 
-      {CATEGORIES.map((c) => ({ c, plays: book.plays.filter((p) => p.category === c) })).filter((g) => g.plays.length).map((g) => (
+      {groupPlays(book.plays).map((g) => (
         <section key={g.c}>
           <h2 className="pl-group">{g.c}</h2>
           <div className="pl-grid">

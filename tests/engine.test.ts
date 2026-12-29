@@ -1,11 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { compile, dist, nextBeat, orderBeats, stateAt, tidy } from "../src/engine";
+import { LIBRARY } from "../src/library";
 import { buildPdf } from "../src/pdf";
 import { blankPlay, samplePlays } from "../src/samples";
-import type { Action } from "../src/types";
+import { CATEGORIES, LIMITS, type Action, type Pt } from "../src/types";
 
-describe("sample plays", () => {
-  for (const play of samplePlays()) {
+const library = LIBRARY.map((l) => l.play);
+
+describe("sample and library plays", () => {
+  for (const play of [...samplePlays().filter((s) => !library.some((l) => l.id === s.id)), ...library]) {
     it(`${play.name} runs cleanly`, () => {
       const steps = compile(play);
       steps.forEach((s, i) => {
@@ -27,6 +30,43 @@ describe("sample plays", () => {
       expect(tidy(play)).toEqual({ play, dropped: 0 });
     });
   }
+});
+
+describe("library", () => {
+  it("has unique ids and names, known types, and text that fits", () => {
+    expect(new Set(library.map((p) => p.id)).size).toBe(library.length);
+    expect(new Set(library.map((p) => p.name)).size).toBe(library.length);
+    for (const p of library) {
+      expect(CATEGORIES).toContain(p.category);
+      expect(p.name.length).toBeLessThanOrEqual(LIMITS.name);
+      for (const text of [p.note, ...p.phases.map((ph) => ph.note)]) {
+        expect(text.length).toBeGreaterThan(0);
+        expect(text.length).toBeLessThanOrEqual(LIMITS.note);
+      }
+    }
+  });
+  it("keeps everyone on the court and off each other's feet", () => {
+    const problems: string[] = [];
+    const near = (a: Pt, b: Pt) => dist(a, b);
+    for (const p of library) {
+      compile(p).forEach((s, i) => {
+        const check = (when: string, pos: Record<string, Pt>, gap: number) => {
+          const ids = Object.keys(pos);
+          ids.forEach((a, k) => {
+            const { x, y } = pos[a];
+            if (x < -1.1 || x > 51.1 || y < -2.4 || y > 45.5) problems.push(`${p.id} step ${i + 1} ${when}: ${a} is off the court`);
+            for (const b of ids.slice(k + 1)) {
+              if (near(pos[a], pos[b]) < gap) problems.push(`${p.id} step ${i + 1} ${when}: ${a} and ${b} are ${near(pos[a], pos[b]).toFixed(1)} ft apart`);
+            }
+          });
+        };
+        check("start", s.startPos, 3);
+        check("end", s.endPos, 3);
+        for (let t = 0.1; t < s.dur; t += 0.1) check(`at ${t.toFixed(1)}s`, stateAt(s, t).pos, 1.2);
+      });
+    }
+    expect(problems).toEqual([]);
+  });
 });
 
 describe("order within a step", () => {
