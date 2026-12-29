@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { compile, dist, nextBeat, orderBeats, stateAt, tidy } from "../src/engine";
 import { LIBRARY } from "../src/library";
 import { courtOf } from "../src/shapes";
-import { buildPdf } from "../src/pdf";
+import { buildPdf, paginate } from "../src/pdf";
 import { blankPlay, samplePlays } from "../src/samples";
 import { CATEGORIES, LIMITS, type Action, type Pt } from "../src/types";
 
@@ -120,4 +120,17 @@ it("writes a PDF whose object offsets are right", () => {
   const offsets = [...text.slice(xref).matchAll(/^(\d{10}) 00000 n/gm)].map((m) => Number(m[1]));
   expect(offsets).toHaveLength(9);
   offsets.forEach((o, i) => expect(text.slice(o).startsWith(`${i + 1} 0 obj`)).toBe(true));
+});
+
+it("printed plays stay whole when they fit on a page, and long ones repeat their name", () => {
+  const part = (h: number) => ({ h, draw: () => undefined });
+  const block = (rows: number) => ({ head: part(10), again: part(10), rows: Array.from({ length: rows }, () => part(30)) });
+  const blocks = [block(1), block(1), block(2), block(5)];
+  const { pages, starts } = paginate(blocks, 0, 100, 5);
+  expect(starts).toEqual([0, 0, 1, 2]);
+  // Two 40-high plays share the first page; the last play needs two.
+  expect(pages.length).toBe(4);
+  expect(pages[3][0].part).toBe(blocks[3].again);
+  for (const page of pages) for (const { part: p, y } of page) expect(y + p.h).toBeLessThanOrEqual(100);
+  expect(pages.flat().map((p) => p.part).filter((p) => !blocks.some((b) => b.again === p))).toEqual(blocks.flatMap((b) => [b.head, ...b.rows]));
 });

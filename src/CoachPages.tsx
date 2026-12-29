@@ -5,6 +5,7 @@ import type { Coach } from "./backend";
 import { createBook, deleteAccount, deleteBook, listBooks, LOCAL, moveBook, readDraft, readLastBook, rememberCoach, signOut, updateBook, useCoach, useDraft, useSavedBooks, wasCoach, writeDraft, writeLastBook, type Draft } from "./store";
 import { categoryOf, DEFAULT_BOOK, groupPlays, LIMITS, newId, type Play, type Playbook } from "./types";
 import { Hero } from "./Brand";
+import { PrintModal } from "./ExportModal";
 import { Confirm, GroupTitle, Modal, playbookUrl, PlayTile, ShareModal, SignInPanel, useTitle } from "./ui";
 import { Viewer } from "./Viewer";
 
@@ -117,7 +118,7 @@ function NameModal({ title, label, action, initial = "", onSubmit, onClose }: {
 }
 
 type Dialog =
-  | { kind: "share" } | { kind: "sharePlay"; play: Play } | { kind: "rename" } | { kind: "create" } | { kind: "resetLink" } | { kind: "deleteBook" }
+  | { kind: "share" } | { kind: "print" } | { kind: "sharePlay"; play: Play } | { kind: "rename" } | { kind: "create" } | { kind: "resetLink" } | { kind: "deleteBook" }
   | { kind: "deletePlay"; play: Play } | { kind: "menu"; play: Play } | { kind: "bookMenu" } | { kind: "leave" };
 
 /** /book?id=: home, opened to a particular playbook. */
@@ -237,6 +238,7 @@ function MyPlays({ coach, bookId }: { coach: Coach; bookId?: string }) {
                 <button type="button" className="pl-btn" disabled={full} onClick={newPlay}>+ Draw a play</button>
                 <Link className="pl-btn pl-quiet" to={library}>+ From library</Link>
                 <button type="button" className="pl-btn pl-quiet" onClick={() => setDialog({ kind: "share" })}>Share with team</button>
+                <button type="button" className="pl-btn pl-quiet" onClick={() => setDialog({ kind: "print" })}>Print</button>
               </>
             ) : null}
             <button type="button" className="pl-btn pl-quiet" onClick={() => setDialog({ kind: "bookMenu" })}>Playbook options</button>
@@ -309,6 +311,7 @@ function MyPlays({ coach, bookId }: { coach: Coach; bookId?: string }) {
           </div>
         </Modal>
       ) : null}
+      {book && dialog?.kind === "print" ? <PrintModal book={book} onClose={close} /> : null}
       {book && dialog?.kind === "share" ? (
         <ShareModal title={book.name} text="Send this once. It always shows your latest plays, and nobody needs to sign in." url={playbookUrl(book.id)} onClose={close} />
       ) : null}

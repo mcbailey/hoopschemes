@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { PrintModal } from "./ExportModal";
 import { getBook, toggleSavedBook, useSavedBooks, writeDraft } from "./store";
 import { groupPlays, newId, type Playbook } from "./types";
 import { GroupTitle, PlayTile, useTitle } from "./ui";
@@ -13,6 +14,7 @@ export function PlaybookPage() {
   const playId = params.get("play");
   const [book, setBook] = useState<Playbook | null | undefined>(undefined);
   const [error, setError] = useState<string | null>(null);
+  const [printing, setPrinting] = useState(false);
   const saved = useSavedBooks().some((b) => b.id === id);
 
   useEffect(() => {
@@ -54,9 +56,12 @@ export function PlaybookPage() {
             {book.updatedAt ? ` · Updated ${new Date(book.updatedAt).toLocaleDateString(undefined, { month: "short", day: "numeric" })}` : ""}
           </p>
         </div>
-        <button type="button" className={`pl-btn${saved ? " pl-quiet" : ""}`} aria-pressed={saved} onClick={() => toggleSavedBook(book)}>
-          {saved ? "★ Saved" : "☆ Save"}
-        </button>
+        <div className="pl-row pl-head-buttons">
+          {ordered.length ? <button type="button" className="pl-btn pl-quiet" onClick={() => setPrinting(true)}>Print</button> : null}
+          <button type="button" className={`pl-btn${saved ? " pl-quiet" : ""}`} aria-pressed={saved} onClick={() => toggleSavedBook(book)}>
+            {saved ? "★ Saved" : "☆ Save"}
+          </button>
+        </div>
       </section>
       {saved ? <p className="meta pl-hint">Saved on this device. Find it any time on the <Link to="/">HoopSchemes home page</Link>.</p> : null}
       {!ordered.length ? <section className="panel"><p className="meta">No plays yet. Check back soon.</p></section> : null}
@@ -68,6 +73,7 @@ export function PlaybookPage() {
           </div>
         </section>
       ))}
+      {printing ? <PrintModal book={book} onClose={() => setPrinting(false)} /> : null}
       {play ? (
         <Viewer
           key={play.id}

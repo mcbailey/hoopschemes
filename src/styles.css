@@ -97,6 +97,7 @@ button:disabled { opacity: 0.35; cursor: default; }
 
 /* Pages */
 .pl-line, .pl-book-head { display: flex; align-items: center; justify-content: space-between; gap: 0.8rem; }
+.pl-head-buttons { flex: none; margin-top: 0; }
 .pl-account { margin-top: 0.7rem; }
 .pl-ok { margin: 0.3rem 0; color: #1c6636; font-weight: 700; }
 .pl-demo { margin: 0.7rem 0 0; padding: 0.4rem 0.7rem; border: 1px dashed #a08a72; border-radius: 8px; color: var(--soft); font-size: 0.85rem; }
@@ -146,7 +147,7 @@ button:disabled { opacity: 0.35; cursor: default; }
   .tile-actions { padding: 0 0.45rem 0.45rem; }
   .book-actions { display: grid; grid-template-columns: 1fr 1fr; }
   .book-actions .pl-btn { padding-inline: 0.4rem; }
-  .book-actions :only-child { grid-column: 1 / -1; }
+  .book-actions :first-child { grid-column: 1 / -1; }
   .wordmark { font-size: 1.25rem; gap: 0.4rem; }
   .topnav a { padding: 0 0.5rem; font-size: 0.95rem; }
 }

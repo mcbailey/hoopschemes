@@ -8,6 +8,9 @@ export const NIGHT = "#1b1210";
 export const CREAM = "#f7ead2";
 const CHALK = "#fffaf0";
 const RED = "#a81c1c";
+/** Print is on white with dark lines, so it reads on a black-and-white printer and uses little ink. */
+const SCREEN = { out: "#d9b27a", floor: "#f4deb6", lane: "#eeb483", line: CHALK };
+const PRINT = { out: "#ffffff", floor: "#ffffff", lane: "#f3eee6", line: "#94867c" };
 export const SANS = '"Archivo Variable", Helvetica, Arial, sans-serif';
 export const DISPLAY = 'Anton, Impact, sans-serif';
 
@@ -23,12 +26,16 @@ type Scene = {
   step: Step;
   cones: Cone[];
   mirror?: boolean;
+  print?: boolean;
+  /** Leaves out the court, for the key to the symbols. */
+  bare?: boolean;
   /** Mid-animation: where everyone is now, and the time, so finished arrows fade. Omit for a still diagram. */
   now?: { t: number; pos: Record<string, Pt>; ball: Pt | null };
 };
 
-export function drawCourt(ctx: CanvasRenderingContext2D, x: number, y: number, width: number, { court, step, cones, mirror, now }: Scene): void {
+export function drawCourt(ctx: CanvasRenderingContext2D, x: number, y: number, width: number, { court, step, cones, mirror, print, bare, now }: Scene): void {
   const { view, k } = court;
+  const colors = print ? PRINT : SCREEN;
   const scale = width / view.w;
   ctx.save();
   ctx.translate(x, y);
@@ -46,12 +53,14 @@ export function drawCourt(ctx: CanvasRenderingContext2D, x: number, y: number, w
     ctx.fillStyle = color;
     ctx.fillRect(...r);
   };
-  box("#d9b27a", view.x, view.y, view.w, view.h);
-  box("#f4deb6", 0, 0, 50, court.floor);
+  if (!bare) {
+    box(colors.out, view.x, view.y, view.w, view.h);
+    box(colors.floor, 0, 0, 50, court.floor);
+  }
   const end = () => {
-    box("#eeb483", 19, 0, 12, 19);
+    box(colors.lane, 19, 0, 12, 19);
     ctx.lineWidth = 0.45;
-    ctx.strokeStyle = CHALK;
+    ctx.strokeStyle = colors.line;
     for (const l of END_LINES) ctx.stroke(new Path2D(l));
     ctx.setLineDash(LANE_DASH);
     ctx.stroke(new Path2D(LANE_ARC));
@@ -60,7 +69,7 @@ export function drawCourt(ctx: CanvasRenderingContext2D, x: number, y: number, w
     ctx.strokeStyle = "#c2330a";
     ctx.stroke(new Path2D("M22 4H28M25.95 5.25A.95 .95 0 1 1 24.05 5.25A.95 .95 0 1 1 25.95 5.25"));
   };
-  end();
+  if (!bare) end();
   if (court.floor === 94) {
     ctx.save();
     ctx.transform(1, 0, 0, -1, 0, 94);
@@ -68,7 +77,7 @@ export function drawCourt(ctx: CanvasRenderingContext2D, x: number, y: number, w
     ctx.restore();
   }
   ctx.lineWidth = 0.45;
-  ctx.strokeStyle = CHALK;
+  ctx.strokeStyle = colors.line;
   for (const l of court.outline) ctx.stroke(new Path2D(l));
 
   if (mirror) ctx.transform(-1, 0, 0, 1, 50, 0);
