@@ -1,9 +1,10 @@
-import { useEffect, useMemo, useState, type FormEvent } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { useMemo, useState, type FormEvent } from "react";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { LIBRARY, type LibraryPlay } from "./library";
-import { createBook, listBooks, readDraft, updateBook, useCoach, writeDraft } from "./store";
-import { CATEGORIES, LIMITS, newId, type Play, type Playbook } from "./types";
-import { Confirm, Modal, SignInPanel, StepPicture, useTitle } from "./ui";
+import { useBookChoice } from "./BookField";
+import { readDraft, useCoach, writeDraft } from "./store";
+import { CATEGORIES, LIMITS, newId, type Play } from "./types";
+import { Confirm, GroupTitle, Modal, PlayTile, SignInPanel, useTitle } from "./ui";
 import { Viewer } from "./Viewer";
 
 const TABS = CATEGORIES.map((c) => ({ c, count: LIBRARY.filter((l) => l.play.category === c).length })).filter((t) => t.count);
@@ -50,7 +51,7 @@ export function LibraryPage() {
     <div className={`stack${picked.length ? " lib-has-bar" : ""}`}>
       <section>
         <h1>Plays and drills</h1>
-        <p className="meta">Watch any of them. Tap + to pick the ones you want, then add them to your playbook and change anything.</p>
+        <p className="meta">Watch any of them. Pick the ones you want, then add them to your playbook and change anything.</p>
         <input className="pl-input lib-search" type="search" placeholder="Search, e.g. zone, layup, beginner" aria-label="Search plays and drills" value={search} onChange={(e) => setSearch(e.target.value)} />
         <div className="lib-tabs" role="group" aria-label="Type">
           <button type="button" className={`pl-mini${type ? "" : " on"}`} aria-pressed={!type} onClick={() => set({ type: null })}>All {LIBRARY.length}</button>
@@ -63,22 +64,14 @@ export function LibraryPage() {
       {!groups.length ? <section className="panel"><p>Nothing matches that. Try a shorter search{type ? ", or choose All" : ""}.</p></section> : null}
       {groups.map((g) => (
         <section key={g.c}>
-          <h2 className="pl-group">{label(g.c)}</h2>
-          <div className="pl-grid">
+          <GroupTitle name={label(g.c)} count={g.items.length} />
+          <div className="tiles">
             {g.items.map(({ play, level, focus }) => {
               const on = picked.includes(play.id);
               return (
-                <div key={play.id} className={`pl-card lib-card${on ? " lib-on" : ""}`}>
-                  <button type="button" className="lib-open" onClick={() => set({ play: play.id }, false)}>
-                    <StepPicture play={play} />
-                    <span className="pl-card-text">
-                      <strong>{play.name}</strong>
-                      <span>{focus} · {level}</span>
-                      <span className="pl-card-note">{play.note}</span>
-                    </span>
-                  </button>
-                  <button type="button" className="lib-add" aria-pressed={on} aria-label={`Pick ${play.name}`} onClick={() => toggle(play.id)}>{on ? "✓" : "+"}</button>
-                </div>
+                <PlayTile key={play.id} play={play} detail={`${focus} · ${level}`} on={on} onOpen={() => set({ play: play.id }, false)}>
+                  <button type="button" className={`pl-mini${on ? " on" : ""}`} aria-pressed={on} aria-label={`Pick ${play.name}`} onClick={() => toggle(play.id)}>{on ? "✓ Picked" : "+ Pick"}</button>
+                </PlayTile>
               );
             })}
           </div>
@@ -129,22 +122,10 @@ function AddModal({ plays, preferred, onEdit, onClose, onAdded }: {
   plays: Play[]; preferred: string | null; onEdit: (play: Play) => void; onClose: () => void; onAdded: (bookId: string) => void;
 }) {
   const coach = useCoach();
-  const [books, setBooks] = useState<Playbook[] | null>(null);
-  const [target, setTarget] = useState("");
-  const [name, setName] = useState("");
+  const { books, error: loadError, field, save } = useBookChoice(coach, preferred);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const title = `Add ${plays.length} ${plays.length === 1 ? "play" : "plays"}`;
-
-  useEffect(() => {
-    if (!coach) return;
-    listBooks(coach.uid)
-      .then((list) => {
-        setBooks(list);
-        setTarget(list.some((b) => b.id === preferred) ? preferred! : list[0]?.id ?? "new");
-      })
-      .catch((e: Error) => setError(e.message));
-  }, [coach, preferred]);
 
   if (coach === undefined) return <Modal title={title} onClose={onClose}><p>Loading…</p></Modal>;
   if (!coach) {
@@ -162,47 +143,27 @@ function AddModal({ plays, preferred, onEdit, onClose, onAdded }: {
     setError(null);
     const copies = plays.map((p) => ({ ...p, id: newId() }));
     try {
-      let id = target;
-      if (target === "new") {
-        id = newId();
-        await createBook({ id, owner: coach.uid, name: name.trim(), plays: copies, updatedAt: "" });
-      } else {
-        await updateBook(id, (b) => {
-          const room = LIMITS.plays - b.plays.length;
-          if (copies.length > room) throw new Error(`${b.name} only has room for ${room} more. A playbook holds ${LIMITS.plays} plays.`);
-          return { ...b, plays: [...b.plays, ...copies] };
-        });
-      }
-      onAdded(id);
+      onAdded(await save((b) => {
+        const room = LIMITS.plays - b.plays.length;
+        if (copies.length > room) throw new Error(`${b.name} has room for ${room} more. A playbook holds ${LIMITS.plays} plays.`);
+        return { ...b, plays: [...b.plays, ...copies] };
+      }));
     } catch (err) {
       setError((err as Error).message);
       setBusy(false);
     }
   };
 
-  const tooMany = target === "new" && plays.length > LIMITS.plays;
   return (
     <Modal title={title} onClose={onClose}>
-      {!books ? <p>{error ?? "Loading your playbooks…"}</p> : (
+      {!books ? <p>{loadError ?? "Loading your playbooks…"}</p> : (
         <form className="pl-form" onSubmit={submit}>
-          <label>Playbook
-            <select className="pl-input" value={target} onChange={(e) => setTarget(e.target.value)}>
-              {books.map((b) => <option key={b.id} value={b.id}>{b.name} ({b.plays.length} of {LIMITS.plays})</option>)}
-              {books.length < LIMITS.books ? <option value="new">New playbook…</option> : null}
-            </select>
-          </label>
-          {target === "new" ? (
-            <label>Playbook name
-              <input className="pl-input" required pattern=".*\S.*" maxLength={LIMITS.name} value={name} placeholder="e.g. Natick 6th Girls" onChange={(e) => setName(e.target.value)} />
-            </label>
-          ) : null}
+          {field}
           <p className="meta">You get your own copies, so you can rename or change them.</p>
-          {tooMany ? <p className="error">A playbook holds {LIMITS.plays} plays. Unpick {plays.length - LIMITS.plays} to continue.</p> : null}
           {error ? <p className="error">{error}</p> : null}
-          <button className="pl-btn" disabled={busy || tooMany}>{busy ? "Adding…" : "Add"}</button>
+          <button className="pl-btn" disabled={busy}>{busy ? "Adding…" : "Add"}</button>
         </form>
       )}
-      <p className="lib-or"><Link to="/">My playbooks</Link></p>
     </Modal>
   );
 }

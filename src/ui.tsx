@@ -131,6 +131,30 @@ export function StepPicture({ play, index = 0, mirror = false }: { play: Play; i
   );
 }
 
+/** A play in a list. The picture and name open it; `children` are its buttons underneath. */
+export function PlayTile({ play, detail, onOpen, on, children }: { play: Play; detail?: string; onOpen: () => void; on?: boolean; children?: ReactNode }) {
+  return (
+    <div className={`tile${on ? " tile-on" : ""}`}>
+      <button type="button" className="tile-open" onClick={onOpen}>
+        <span className="tile-picture">
+          <StepPicture play={play} />
+          <svg className="tile-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z" /></svg>
+        </span>
+        <span className="tile-text">
+          <strong>{play.name}</strong>
+          <span>{detail ?? `${play.phases.length} ${play.phases.length === 1 ? "step" : "steps"}`}</span>
+          {play.note ? <span className="tile-note">{play.note}</span> : null}
+        </span>
+      </button>
+      {children ? <div className="tile-actions">{children}</div> : null}
+    </div>
+  );
+}
+
+export function GroupTitle({ name, count }: { name: string; count: number }) {
+  return <h2 className="pl-group">{name} <span>{count}</span></h2>;
+}
+
 /** The viewer can open on top of the editor, so count them. */
 let fullScreens = 0;
 

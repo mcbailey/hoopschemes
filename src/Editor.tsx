@@ -4,8 +4,9 @@ import { ActionMark, BallMark, ConeMark, Court, PlayerMark } from "./Court";
 import { alongPath, beatOf, compile, dist, HOOP, isDefender, isMove, nextBeat, orderBeats, pathLength, samplePath, tidy } from "./engine";
 import { courtOf, heldBall, orderIn, ordinal } from "./shapes";
 import { blankPlay, FORMATIONS, FULL_FORMATIONS } from "./samples";
-import { createBook, listBooks, readDraft, savePlay, useCoach, writeDraft, type Draft } from "./store";
-import { CATEGORIES, categoryOf, LIMITS, newId, type Action, type ActionType, type Play, type Playbook, type Pt } from "./types";
+import { useBookChoice } from "./BookField";
+import { readDraft, useCoach, withPlay, writeDraft, type Draft } from "./store";
+import { CATEGORIES, categoryOf, LIMITS, newId, type Action, type ActionType, type Play, type Pt } from "./types";
 import { Confirm, Modal, SignInPanel, StepPicture, useFullScreen, useTitle } from "./ui";
 import { Viewer } from "./Viewer";
 
@@ -586,24 +587,12 @@ export function Editor() {
 
 function SaveModal({ play, bookId, onClose, onSaved }: { play: Play; bookId: string | null; onClose: () => void; onSaved: (bookId: string) => void }) {
   const coach = useCoach();
-  const [books, setBooks] = useState<Playbook[] | null>(null);
-  const [target, setTarget] = useState("");
-  const [newName, setNewName] = useState("");
+  const { books, error: loadError, field, save } = useBookChoice(coach, bookId);
   const [name, setName] = useState(play.name);
   const [category, setCategory] = useState(categoryOf(play));
   const [note, setNote] = useState(play.note);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-
-  useEffect(() => {
-    if (!coach) return;
-    listBooks(coach.uid)
-      .then((list) => {
-        setBooks(list);
-        setTarget(list.some((b) => b.id === bookId) ? bookId! : list[0]?.id ?? "new");
-      })
-      .catch((e: Error) => setError(e.message));
-  }, [coach, bookId]);
 
   if (coach === undefined) return <Modal title="Save play" onClose={onClose}><p>Loading…</p></Modal>;
   if (!coach) {
@@ -619,15 +608,7 @@ function SaveModal({ play, bookId, onClose, onSaved }: { play: Play; bookId: str
     setBusy(true);
     setError(null);
     try {
-      const finished = { ...play, name: name.trim(), category, note: note.trim() };
-      if (target === "new") {
-        const id = newId();
-        await createBook({ id, owner: coach.uid, name: newName.trim(), plays: [finished], updatedAt: "" });
-        onSaved(id);
-      } else {
-        await savePlay(target, finished);
-        onSaved(target);
-      }
+      onSaved(await save(withPlay({ ...play, name: name.trim(), category, note: note.trim() })));
     } catch (err) {
       setError((err as Error).message);
       setBusy(false);
@@ -636,7 +617,7 @@ function SaveModal({ play, bookId, onClose, onSaved }: { play: Play; bookId: str
 
   return (
     <Modal title="Save play" onClose={onClose}>
-      {!books ? <p>{error ?? "Loading your playbooks…"}</p> : (
+      {!books ? <p>{loadError ?? "Loading your playbooks…"}</p> : (
         <form className="pl-form" onSubmit={submit}>
           <label>Play name
             <input className="pl-input" required pattern=".*\S.*" maxLength={LIMITS.name} value={name} placeholder="e.g. Blue" onChange={(e) => setName(e.target.value)} />
@@ -649,17 +630,7 @@ function SaveModal({ play, bookId, onClose, onSaved }: { play: Play; bookId: str
           <label>Coaching note (optional)
             <textarea className="pl-input" rows={2} maxLength={LIMITS.note} value={note} onChange={(e) => setNote(e.target.value)} />
           </label>
-          <label>Playbook
-            <select className="pl-input" value={target} onChange={(e) => setTarget(e.target.value)}>
-              {books.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
-              {books.length < LIMITS.books ? <option value="new">New playbook…</option> : null}
-            </select>
-          </label>
-          {target === "new" ? (
-            <label>Playbook name
-              <input className="pl-input" required pattern=".*\S.*" maxLength={LIMITS.name} value={newName} placeholder="e.g. Natick 6th Girls" onChange={(e) => setNewName(e.target.value)} />
-            </label>
-          ) : null}
+          {field}
           <p className="meta">Anyone with the link can view a playbook, so leave out kids' names.</p>
           {error ? <p className="error">{error}</p> : null}
           <button className="pl-btn" disabled={busy}>{busy ? "Saving…" : "Save"}</button>

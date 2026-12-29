@@ -1,13 +1,22 @@
 import type { ReactNode } from "react";
-import { Link } from "react-router-dom";
+import { Link, NavLink, useLocation } from "react-router-dom";
 
 export function TopBar() {
+  // Players and parents opening a team link only need the playbook.
+  const { pathname } = useLocation();
+  const viewing = pathname === "/playbook";
   return (
     <header className="topbar">
       <Link to="/" className="wordmark" aria-label="HoopSchemes home">
         <img src="/icon.svg" alt="" width={34} height={34} />
         <span>Hoop<b>Schemes</b></span>
       </Link>
+      {viewing ? null : (
+        <nav className="topnav" aria-label="Main">
+          <Link to="/" aria-current={pathname === "/" || pathname === "/book" ? "page" : undefined}>My plays</Link>
+          <NavLink to="/library">Library</NavLink>
+        </nav>
+      )}
     </header>
   );
 }

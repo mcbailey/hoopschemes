@@ -60,6 +60,9 @@ export const categoryOf = ({ category }: Play): string =>
 /** Plays by type, in the order pages show them. */
 export const groupPlays = (plays: Play[]) =>
   CATEGORIES.map((c) => ({ c, plays: plays.filter((p) => categoryOf(p) === c) })).filter((g) => g.plays.length);
+
+/** What a coach's first playbook is called until they rename it. */
+export const DEFAULT_BOOK = "My Playbook";
 export const LIMITS = { books: 3, plays: 30, phases: 10, cones: 12, name: 60, note: 280 };
 
 export function newId(): string {

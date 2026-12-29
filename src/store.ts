@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import type { Coach } from "./backend";
 import { samplePlays } from "./samples";
-import type { Play, Playbook } from "./types";
+import { LIMITS, type Play, type Playbook } from "./types";
 
 /**
  * Playbooks live in Firebase on the real site. `npm run dev` uses a pretend sign-in and a JSON file on this computer
@@ -84,11 +84,21 @@ export const deleteBook = async (id: string) => (await backend()).deleteBook(id)
 /** Moves a playbook to a new address, so the old link stops working. */
 export const moveBook = async (id: string, newId: string) => (await backend()).moveBook(id, newId);
 
-export const savePlay = (bookId: string, play: Play) =>
-  updateBook(bookId, (book) => ({
-    ...book,
-    plays: book.plays.some((p) => p.id === play.id) ? book.plays.map((p) => (p.id === play.id ? play : p)) : [...book.plays, play],
-  }));
+/** Replaces the play if the playbook has it, and adds it otherwise. */
+export const withPlay = (play: Play) => (book: Playbook): Playbook => {
+  if (book.plays.some((p) => p.id === play.id)) return { ...book, plays: book.plays.map((p) => (p.id === play.id ? play : p)) };
+  if (book.plays.length >= LIMITS.plays) throw new Error(`${book.name} is full. A playbook holds ${LIMITS.plays} plays.`);
+  return { ...book, plays: [...book.plays, play] };
+};
+
+/** The playbook a coach last looked at on this device, so home opens to it. */
+const LAST = "hoopschemes:last-book";
+export const readLastBook = () => readLocal<string | null>(LAST, null);
+export const writeLastBook = (id: string) => writeLocal(LAST, id);
+/** Whether a coach was signed in here last time, so home doesn't flash the welcome page while checking. */
+const RETURNING = "hoopschemes:returning-coach";
+export const wasCoach = () => readLocal(RETURNING, false);
+export const rememberCoach = (on: boolean) => writeLocal(RETURNING, on || null);
 
 /** The play being drawn, kept on this device so nothing is lost before signing in or saving. */
 /** `dirty` once something has been changed; an untouched one can be dropped without asking. */

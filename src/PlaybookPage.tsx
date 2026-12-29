@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { getBook, toggleSavedBook, useSavedBooks, writeDraft } from "./store";
 import { groupPlays, newId, type Playbook } from "./types";
-import { StepPicture, useTitle } from "./ui";
+import { GroupTitle, PlayTile, useTitle } from "./ui";
 import { Viewer } from "./Viewer";
 
 /** What parents and players see from a shared link. No sign-in. */
@@ -62,18 +62,9 @@ export function PlaybookPage() {
       {!ordered.length ? <section className="panel"><p className="meta">No plays yet. Check back soon.</p></section> : null}
       {groups.map((g) => (
         <section key={g.c}>
-          <h2 className="pl-group">{g.c}</h2>
-          <div className="pl-grid">
-            {g.plays.map((p) => (
-              <button type="button" key={p.id} className="pl-card" onClick={() => open(p.id, false)}>
-                <StepPicture play={p} />
-                <span className="pl-card-text">
-                  <strong>{p.name}</strong>
-                  <span>{p.phases.length} {p.phases.length === 1 ? "step" : "steps"}</span>
-                  {p.note ? <span className="pl-card-note">{p.note}</span> : null}
-                </span>
-              </button>
-            ))}
+          <GroupTitle name={g.c} count={g.plays.length} />
+          <div className="tiles">
+            {g.plays.map((p) => <PlayTile key={p.id} play={p} onOpen={() => open(p.id, false)} />)}
           </div>
         </section>
       ))}
