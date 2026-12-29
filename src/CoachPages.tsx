@@ -106,6 +106,10 @@ const Tour = () => (
         </picture>
         <figcaption><strong>Run it</strong>Everyone sees who moves where, and when.</figcaption>
       </figure>
+      <figure>
+        <img src="/welcome/3d.jpg" alt="A pick and roll in 3D, seen from over the ball handler's shoulder" width={848} height={1000} />
+        <figcaption><strong>See it in 3D</strong>Follow any player through the play. Experimental.</figcaption>
+      </figure>
     </div>
   </section>
 );

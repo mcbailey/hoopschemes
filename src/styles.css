@@ -331,12 +331,13 @@ button:disabled { opacity: 0.35; cursor: default; }
 .hero-copy .hero-note { margin: 0.7rem 0 0; font-size: 1rem; }
 .hero-note .pl-text { min-height: 44px; color: var(--glow); font-size: inherit; text-shadow: inherit; }
 .book-links small { display: block; color: var(--soft); font-size: 0.88rem; font-weight: 500; }
-.tour { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; }
+.tour { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1rem; }
 .tour figure { margin: 0; overflow: hidden; border: 1px solid #c9b08a; border-radius: 12px; background: var(--paper); }
 .tour img { display: block; width: 100%; height: auto; aspect-ratio: 480 / 566; object-fit: cover; border-bottom: 1px solid #c9b08a; }
 .tour figcaption { padding: 0.7rem 0.9rem 0.9rem; color: var(--soft); line-height: 1.4; }
 .tour strong { display: block; color: var(--ink); font: 400 1.4rem/1.3 var(--display); }
 .tour a { color: var(--ember-dark); font-weight: 600; }
+@media (max-width: 940px) { .tour { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 700px) {
   /* Swipe sideways, with the next card peeking in. */
   .tour { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: min(82%, 320px); gap: 0.8rem; margin-inline: -1rem; padding-inline: 1rem; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-inline: 1rem; }
