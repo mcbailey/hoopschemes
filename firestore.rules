@@ -1,0 +1,61 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+    function bookPath(id) {
+      return /databases/$(database)/documents/playbooks/$(id);
+    }
+    function coachPath() {
+      return /databases/$(database)/documents/coaches/$(request.auth.uid);
+    }
+
+    match /playbooks/{id} {
+      function valid() {
+        let b = request.resource.data;
+        return b.keys().hasOnly(['owner', 'name', 'plays', 'updatedAt'])
+          && b.owner == request.auth.uid
+          && b.name is string && b.name.size() > 0 && b.name.size() <= 60
+          && b.plays is list && b.plays.size() <= 30
+          && b.updatedAt == request.time;
+      }
+
+      // Anyone with the link can open a playbook, but only its owner can list or search for it.
+      allow get: if true;
+      allow list: if signedIn() && resource.data.owner == request.auth.uid;
+
+      // A playbook has to be on its owner's list, which holds at most 3. Ids must be long enough not to be guessed.
+      allow create: if signedIn() && valid()
+        && id.matches('[a-z0-9]{16}')
+        && id in getAfter(coachPath()).data.books;
+      allow update: if signedIn() && resource.data.owner == request.auth.uid && valid();
+      allow delete: if signedIn() && resource.data.owner == request.auth.uid;
+    }
+
+    match /coaches/{uid} {
+      function mine() {
+        return signedIn() && request.auth.uid == uid;
+      }
+      // True if entry i of the old list is still listed, or its playbook is gone. Stops a coach making room for
+      // more playbooks by dropping one from the list without deleting it.
+      function accounted(before, after, i) {
+        return before.size() <= i || before[i] in after || !existsAfter(bookPath(before[i]));
+      }
+      function allAccounted(after) {
+        let before = resource.data.books;
+        return accounted(before, after, 0) && accounted(before, after, 1) && accounted(before, after, 2);
+      }
+      function valid() {
+        let c = request.resource.data;
+        return c.keys().hasOnly(['books']) && c.books is list && c.books.size() <= 3;
+      }
+
+      allow get: if mine();
+      allow create: if mine() && valid();
+      allow update: if mine() && valid() && allAccounted(request.resource.data.books);
+      allow delete: if mine() && allAccounted([]);
+    }
+  }
+}

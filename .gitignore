@@ -1,0 +1,11 @@
+node_modules/
+dist/
+.DS_Store
+
+# Plays saved while testing locally
+.local-plays/
+
+# Firebase settings and keys
+.env*
+*service-account*.json
+*firebase-adminsdk*.json

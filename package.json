@@ -1,0 +1,33 @@
+{
+  "name": "hoopschemes",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --port 5199 --strictPort",
+    "dev:phone": "vite --port 5199 --strictPort --host",
+    "typecheck": "tsc --noEmit -p .",
+    "build": "vite build",
+    "test": "vitest run",
+    "test:rules": "npx -y firebase-tools@16 emulators:exec --only firestore --project demo-hoopschemes 'vitest run tests/rules.test.ts'",
+    "deploy:rules": "npx -y firebase-tools@16 deploy --only firestore:rules"
+  },
+  "dependencies": {
+    "@fontsource-variable/archivo": "^6.0.1",
+    "@fontsource/anton": "^6.0.1",
+    "firebase": "^13.5.1",
+    "gifenc": "^1.0.3",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "react-router-dom": "^7.18.8"
+  },
+  "devDependencies": {
+    "@firebase/rules-unit-testing": "^6.0.0",
+    "@types/react": "^18.3.33",
+    "@types/react-dom": "^18.3.7",
+    "@vitejs/plugin-react": "^6.4.0",
+    "typescript": "^5.9.3",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
+  }
+}
