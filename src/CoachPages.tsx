@@ -55,7 +55,7 @@ function UnsavedDraft() {
 }
 
 /** Other people's playbooks, saved on this device with the ☆ button. */
-function SavedBooks({ except = [] }: { except?: string[] }) {
+function SavedBooks({ except }: { except: string[] }) {
   const saved = useSavedBooks().filter((b) => !except.includes(b.id));
   if (!saved.length) return null;
   return (
@@ -70,24 +70,57 @@ function SavedBooks({ except = [] }: { except?: string[] }) {
 
 const Local = () => (LOCAL ? <p className="pl-demo">Local preview: nothing leaves this computer.</p> : null);
 
+/** An unsaved drawing and saved playbooks, together, for someone who isn't signed in. */
+function OnThisDevice() {
+  const draft = useDraft();
+  const saved = useSavedBooks();
+  if (!draft?.dirty && !saved.length) return null;
+  return (
+    <section>
+      <h2 className="pl-group">Pick up where you left off</h2>
+      <div className="book-links">
+        {draft?.dirty ? <Link to="/draw"><strong>{draft.play.name || "Untitled play"}<small>Unsaved play</small></strong><span>Continue ›</span></Link> : null}
+        {saved.map((b) => <Link key={b.id} to={`/playbook?id=${encodeURIComponent(b.id)}`}><strong>{b.name}<small>Saved playbook</small></strong><span>Open ›</span></Link>)}
+      </div>
+    </section>
+  );
+}
+
+/** What the app looks like, for people who haven't used it. The pictures are in public/welcome, all one shape. */
+const Tour = () => (
+  <section>
+    <h2 className="pl-group">How it works</h2>
+    <div className="tour">
+      <figure>
+        <img src="/welcome/draw.jpg" alt="The play editor, with players on a court and drawing tools" width={848} height={1000} />
+        <figcaption><strong>Draw it</strong>Drag players, then add cuts, passes and screens.</figcaption>
+      </figure>
+      <figure>
+        <img src="/welcome/share.jpg" alt="A team's playbook, with plays grouped by type" width={848} height={1000} />
+        <figcaption><strong>Share it</strong>Send one link. Players don't sign in. <Link to="/playbook?id=sample">See a sample</Link></figcaption>
+      </figure>
+      <figure>
+        <picture>
+          <source media="(prefers-reduced-motion: reduce)" srcSet="/welcome/run-still.jpg" />
+          <img src="/welcome/run.gif" alt="A pick and roll, animated step by step" width={480} height={566} />
+        </picture>
+        <figcaption><strong>Run it</strong>Everyone sees who moves where, and when.</figcaption>
+      </figure>
+    </div>
+  </section>
+);
+
 function Welcome() {
   const [signingIn, setSigningIn] = useState(false);
   const { start, dialog } = useStartDrawing();
   return (
     <div className="stack">
-      <Hero>
+      <Hero note={<>Already have plays here? <button type="button" className="pl-text" onClick={() => setSigningIn(true)}>Sign in</button></>}>
         <button type="button" className="pl-btn pl-big" onClick={() => start({ play: blankPlay(), bookId: null })}>Draw a play</button>
         <Link className="pl-btn pl-quiet pl-big" to="/library">Browse plays &amp; drills</Link>
       </Hero>
-      <UnsavedDraft />
-      <SavedBooks />
-      <section className="panel pl-line">
-        <div>
-          <h2>Coaches</h2>
-          <p className="meta">Sign in to see your plays on any device. Or <Link to="/playbook?id=sample">see what players get</Link>.</p>
-        </div>
-        <button type="button" className="pl-btn pl-quiet" onClick={() => setSigningIn(true)}>Sign in</button>
-      </section>
+      <OnThisDevice />
+      <Tour />
       <Local />
       {dialog}
       {signingIn ? <Modal title="Coach sign in" onClose={() => setSigningIn(false)}><SignInPanel reason="Keep your plays on every device." /></Modal> : null}

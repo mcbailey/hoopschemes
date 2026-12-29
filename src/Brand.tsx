@@ -34,7 +34,7 @@ export function Footer() {
 }
 
 /** Original artwork: a city playground at dusk, with a play chalked on the blacktop. */
-export function Hero({ children }: { children: ReactNode }) {
+export function Hero({ children, note }: { children: ReactNode; note?: ReactNode }) {
   const net = [0, 1, 2, 3, 4, 5];
   return (
     <section className="hero">
@@ -79,6 +79,7 @@ export function Hero({ children }: { children: ReactNode }) {
         <h1>Every dream<br />needs a scheme.</h1>
         <p>Draw plays in seconds. Send your team one link.</p>
         <div className="pl-row">{children}</div>
+        {note ? <p className="hero-note">{note}</p> : null}
       </div>
     </section>
   );
