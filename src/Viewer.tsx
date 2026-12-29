@@ -8,7 +8,10 @@ import type { Play } from "./types";
 import { StepPicture, useFullScreen } from "./ui";
 
 const HOLD = 0.7;
-const Court3D = lazy(() => import("./Court3D"));
+const No3D = () => <p className="stage-msg">3D didn't load. Check your connection, then reload the page. Animate and Steps still work.</p>;
+const Court3D = lazy(() => import("./Court3D").catch(() => ({ default: No3D })));
+/** Stays on from play to play, but not after a reload, in case a phone struggles with it. */
+let last3D = false;
 
 type Props = {
   play: Play;
@@ -29,6 +32,12 @@ export function Viewer({ play, onClose, position, onPrev, onNext, onCopy, copyLa
   const remembered = useViewMode();
   const local = useState<ViewMode>("animate");
   const [mode, setMode] = preview ? local : remembered;
+  const [solid, setSolid] = useState(last3D);
+  const show = (next: ViewMode, in3D = false) => {
+    last3D = in3D;
+    setSolid(in3D);
+    setMode(next);
+  };
   const [mirror, setMirror] = useState(false);
   const [exporting, setExporting] = useState(false);
   const [startAt, setStartAt] = useState<number | null>(null);
@@ -40,7 +49,7 @@ export function Viewer({ play, onClose, position, onPrev, onNext, onCopy, copyLa
   });
 
   return (
-    <div className={`pl-full pl-viewer pl-viewer-${mode === "steps" ? "steps" : "animate"}`} role="dialog" aria-modal="true" aria-label={play.name || "Play"}>
+    <div className={`pl-full pl-viewer pl-viewer-${mode}`} role="dialog" aria-modal="true" aria-label={play.name || "Play"}>
       <header className="pl-bar">
         <button type="button" className="pl-icon" onClick={onClose} aria-label="Close">✕</button>
         <div className="pl-bar-title">
@@ -48,9 +57,9 @@ export function Viewer({ play, onClose, position, onPrev, onNext, onCopy, copyLa
           {position ? <span>{position}</span> : null}
         </div>
         <div className="pl-switch" role="group" aria-label="View">
-          <button type="button" aria-pressed={mode === "animate"} onClick={() => { setStartAt(null); setMode("animate"); }}>Animate</button>
-          <button type="button" aria-pressed={mode === "3d"} onClick={() => { setStartAt(null); setMode("3d"); }}>3D</button>
-          <button type="button" aria-pressed={mode === "steps"} onClick={() => setMode("steps")}>Steps</button>
+          <button type="button" aria-pressed={mode === "animate" && !solid} onClick={() => { setStartAt(null); show("animate"); }}>Animate</button>
+          <button type="button" aria-label="3D (experimental)" aria-pressed={mode === "animate" && solid} onClick={() => { setStartAt(null); show("animate", true); }}>3D</button>
+          <button type="button" aria-pressed={mode === "steps"} onClick={() => show("steps", solid)}>Steps</button>
         </div>
       </header>
 
@@ -75,7 +84,7 @@ export function Viewer({ play, onClose, position, onPrev, onNext, onCopy, copyLa
           <Between onPrev={onPrev} onNext={onNext} />
         </div>
       ) : (
-        <Animation play={play} solid={mode === "3d"} mirror={mirror} setMirror={setMirror} startAt={startAt} onPrev={onPrev} onNext={onNext} onCopy={onCopy} copyLabel={copyLabel} onExport={() => setExporting(true)} />
+        <Animation play={play} solid={solid} mirror={mirror} setMirror={setMirror} startAt={startAt} onPrev={onPrev} onNext={onNext} onCopy={onCopy} copyLabel={copyLabel} onExport={() => setExporting(true)} />
       )}
       {exporting ? <ExportModal play={play} mirror={mirror} onClose={() => setExporting(false)} /> : null}
     </div>
@@ -175,6 +184,7 @@ function Animation({ play, solid, mirror, setMirror, startAt, onPrev, onNext, on
     <>
       {solid ? (
         <div className="pl-court-area is-3d">
+          <span className="stage-tag">Experimental</span>
           <Suspense fallback={<p className="stage-msg">Loading 3D…</p>}>
             <Court3D play={play} mirror={mirror} step={step} t={at.t} label={label} onTap={toggle} />
           </Suspense>

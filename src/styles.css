@@ -343,7 +343,7 @@ button:disabled { opacity: 0.35; cursor: default; }
   .tour figure { scroll-snap-align: start; }
 }
 
-/* 3D court (prototype) */
+/* 3D court (experimental) */
 .pl-court-area.is-3d { position: relative; padding: 0; background: var(--night); }
 .stage { position: absolute; inset: 0; cursor: grab; touch-action: none; }
 .stage:active { cursor: grabbing; }
@@ -357,3 +357,4 @@ button:disabled { opacity: 0.35; cursor: default; }
 .stage-views .stage-id.x { border-color: var(--red); background: var(--paper); color: var(--red); }
 .stage-views button[aria-pressed="true"] { border-color: var(--glow); background: var(--glow); color: var(--night); }
 @media (max-width: 430px) { .pl-switch button { padding-inline: 0.55rem; } }
+.stage-tag { position: absolute; z-index: 1; top: 0.6rem; left: 0.7rem; padding: 0.15rem 0.55rem; border-radius: 6px; background: var(--glow); color: var(--night); font-size: 0.78rem; font-weight: 800; pointer-events: none; }
