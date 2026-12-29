@@ -117,7 +117,7 @@ export function toggleSavedBook(book: SavedBook): void {
 }
 
 /** Animated or step-by-step: remembered on this device, since people tend to prefer one. */
-export type ViewMode = "animate" | "steps";
+export type ViewMode = "animate" | "3d" | "steps";
 export function useViewMode(): [ViewMode, (mode: ViewMode) => void] {
   return [useLocal<ViewMode>("hoopschemes:view", "animate"), (mode) => writeLocal("hoopschemes:view", mode)];
 }

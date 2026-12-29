@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { ActionMark, BallMark, ConeMark, Court, PlayerMark } from "./Court";
 import { compile, stateAt } from "./engine";
 import { ExportModal } from "./ExportModal";
@@ -8,6 +8,7 @@ import type { Play } from "./types";
 import { StepPicture, useFullScreen } from "./ui";
 
 const HOLD = 0.7;
+const Court3D = lazy(() => import("./Court3D"));
 
 type Props = {
   play: Play;
@@ -39,7 +40,7 @@ export function Viewer({ play, onClose, position, onPrev, onNext, onCopy, copyLa
   });
 
   return (
-    <div className={`pl-full pl-viewer pl-viewer-${mode}`} role="dialog" aria-modal="true" aria-label={play.name || "Play"}>
+    <div className={`pl-full pl-viewer pl-viewer-${mode === "steps" ? "steps" : "animate"}`} role="dialog" aria-modal="true" aria-label={play.name || "Play"}>
       <header className="pl-bar">
         <button type="button" className="pl-icon" onClick={onClose} aria-label="Close">✕</button>
         <div className="pl-bar-title">
@@ -48,6 +49,7 @@ export function Viewer({ play, onClose, position, onPrev, onNext, onCopy, copyLa
         </div>
         <div className="pl-switch" role="group" aria-label="View">
           <button type="button" aria-pressed={mode === "animate"} onClick={() => { setStartAt(null); setMode("animate"); }}>Animate</button>
+          <button type="button" aria-pressed={mode === "3d"} onClick={() => { setStartAt(null); setMode("3d"); }}>3D</button>
           <button type="button" aria-pressed={mode === "steps"} onClick={() => setMode("steps")}>Steps</button>
         </div>
       </header>
@@ -73,7 +75,7 @@ export function Viewer({ play, onClose, position, onPrev, onNext, onCopy, copyLa
           <Between onPrev={onPrev} onNext={onNext} />
         </div>
       ) : (
-        <Animation play={play} mirror={mirror} setMirror={setMirror} startAt={startAt} onPrev={onPrev} onNext={onNext} onCopy={onCopy} copyLabel={copyLabel} onExport={() => setExporting(true)} />
+        <Animation play={play} solid={mode === "3d"} mirror={mirror} setMirror={setMirror} startAt={startAt} onPrev={onPrev} onNext={onNext} onCopy={onCopy} copyLabel={copyLabel} onExport={() => setExporting(true)} />
       )}
       {exporting ? <ExportModal play={play} mirror={mirror} onClose={() => setExporting(false)} /> : null}
     </div>
@@ -93,8 +95,8 @@ function Between({ onPrev, onNext, onCopy, copyLabel, onExport }: Pick<Props, "o
   );
 }
 
-function Animation({ play, mirror, setMirror, startAt, onPrev, onNext, onCopy, copyLabel, onExport }: Pick<Props, "play" | "onPrev" | "onNext" | "onCopy" | "copyLabel"> & {
-  mirror: boolean; setMirror: (m: boolean) => void; startAt: number | null; onExport: () => void;
+function Animation({ play, solid, mirror, setMirror, startAt, onPrev, onNext, onCopy, copyLabel, onExport }: Pick<Props, "play" | "onPrev" | "onNext" | "onCopy" | "copyLabel"> & {
+  solid: boolean; mirror: boolean; setMirror: (m: boolean) => void; startAt: number | null; onExport: () => void;
 }) {
   const steps = useMemo(() => compile(play), [play]);
   const [at, setAt] = useState({ step: startAt ?? 0, t: 0 });
@@ -167,9 +169,17 @@ function Animation({ play, mirror, setMirror, startAt, onPrev, onNext, onCopy, c
   const ball = state.holder ? heldBall(state.pos[state.holder], courtOf(play).k) : state.ball;
   const note = play.phases[at.step].note;
 
+  const label = `Step ${at.step + 1}. ${note}`;
+
   return (
     <>
-      <div
+      {solid ? (
+        <div className="pl-court-area is-3d">
+          <Suspense fallback={<p className="stage-msg">Loading 3D…</p>}>
+            <Court3D play={play} mirror={mirror} step={step} t={at.t} label={label} onTap={toggle} />
+          </Suspense>
+        </div>
+      ) : <div
         className="pl-court-area"
         onPointerDown={(e) => { swipe.current = { x: e.clientX, y: e.clientY }; }}
         onPointerCancel={() => { swipe.current = null; }}
@@ -183,13 +193,13 @@ function Animation({ play, mirror, setMirror, startAt, onPrev, onNext, onCopy, c
           else if (Math.hypot(dx, dy) < 10) toggle();
         }}
       >
-        <Court play={play} mirror={mirror} role="img" aria-label={`Step ${at.step + 1}. ${note}`}>
+        <Court play={play} mirror={mirror} role="img" aria-label={label}>
           {(play.cones ?? []).map((c) => <ConeMark key={c.id} at={c} />)}
           {step.acts.map((t) => <ActionMark key={t.action.id} timed={t} faded={at.t >= t.t1} />)}
           {Object.entries(state.pos).map(([id, p]) => <PlayerMark key={id} id={id} at={p} mirror={mirror} />)}
           {ball ? <BallMark at={ball} /> : null}
         </Court>
-      </div>
+      </div>}
 
       <div className="pl-below">
         <div className="pl-segments">
